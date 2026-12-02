@@ -4,13 +4,25 @@ Noticeboard turns the events you spot in the wild into a tidy personal board. Ph
 
 ## Screenshots
 
-| Board | Capture | Review | Detail |
-| --- | --- | --- | --- |
-| ![Board](docs/screenshots/board.png) | ![Capture](docs/screenshots/capture.png) | ![Review](docs/screenshots/review.png) | ![Detail](docs/screenshots/detail.png) |
+<p>
+  <img src="docs/screenshots/board.png" width="180" alt="Board">
+  <img src="docs/screenshots/detail.png" width="180" alt="Event detail">
+  <img src="docs/screenshots/capture.png" width="180" alt="Capture sheet">
+  <img src="docs/screenshots/extracting.png" width="180" alt="Reading a poster">
+  <img src="docs/screenshots/review.png" width="180" alt="Review">
+  <img src="docs/screenshots/settings.png" width="180" alt="Settings">
+</p>
 
-| Extracting | Empty board | Settings | Dark mode |
-| --- | --- | --- | --- |
-| ![Extracting](docs/screenshots/extracting.png) | ![Empty board](docs/screenshots/empty.png) | ![Settings](docs/screenshots/settings.png) | ![Dark mode](docs/screenshots/dark.png) |
+Dark mode, and the empty board:
+
+<p>
+  <img src="docs/screenshots/board-dark.png" width="180" alt="Board in dark mode">
+  <img src="docs/screenshots/detail-dark.png" width="180" alt="Event detail in dark mode">
+  <img src="docs/screenshots/review-dark.png" width="180" alt="Review in dark mode">
+  <img src="docs/screenshots/empty.png" width="180" alt="Empty board">
+</p>
+
+The screenshots are produced by the `ScreenshotTests` UI tests, so they always show the current build (see Testing).
 
 ## Features
 
@@ -64,8 +76,10 @@ public protocol EventExtractor: Sendable {
 Noticeboard (app target, SwiftUI)
   DesignSystem/      tokens, cards, buttons, pills, date tile, artwork, field rows
   Features/          Board, Capture, Review, Detail, Settings
-  Support/           AppSettings (@Observable), navigation styling, haptics
-  Preview/           sample data for #Preview
+  Support/           AppSettings (@Observable), launch options, navigation styling, haptics
+  Preview/           sample events and generated posters for #Preview and screenshots
+
+UITests/             ScreenshotTests (XCUITest)
 
 Packages/NoticeboardKit (Swift package, iOS 17 and macOS 14)
   Models/            ExtractedEvent, EventCategory, EventField, ExtractionSource
@@ -113,6 +127,17 @@ The package tests cover:
 
 CI runs the package tests and an `xcodebuild` build for the iOS Simulator on every push.
 
+### Screenshots
+
+`UITests/ScreenshotTests.swift` walks Board, Event detail, Capture, the extracting state, Review, Settings and the empty board, in light and dark. It launches the app with debug only arguments: `-UseSampleBoard` (sample events in memory, demo notices hidden), `-UseEmptyBoard`, `-UIAppearanceDark`, `-AutoCaptureSamplePoster` (reads the sample poster without the photo picker) and `-FreezeExtraction` (holds the scan mid sweep). Each screen is attached to the test result and, when `SCREENSHOT_DIR` is set, written as a PNG:
+
+```sh
+TEST_RUNNER_SCREENSHOT_DIR="$PWD/docs/screenshots" xcodebuild test \
+  -project Noticeboard.xcodeproj -scheme Noticeboard \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+  CODE_SIGNING_ALLOWED=NO
+```
+
 ## Roadmap
 
 - Share extension, so a poster or link can be sent to Noticeboard from Photos, Safari or Messages.
@@ -120,7 +145,7 @@ CI runs the package tests and an `xcodebuild` build for the iOS Simulator on eve
 - Reminders before an event, and recurring events.
 - On device text recognition with Vision as a fast first pass before calling the API.
 - Widgets for the next event on the board.
-- Snapshot tests for the design system components.
+- Snapshot tests for the design system components, alongside the screenshot UI tests.
 
 ## Licence
 

@@ -48,12 +48,32 @@ targets:
         ENABLE_PREVIEWS: YES
         CODE_SIGN_STYLE: Automatic
 
+  NoticeboardUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: Noticeboard
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.brasslanternstudios.noticeboard.uitests
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Noticeboard
+        CODE_SIGN_STYLE: Automatic
+
 schemes:
   Noticeboard:
     build:
       targets:
         Noticeboard: all
+        NoticeboardUITests: [test]
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - NoticeboardUITests
     archive:
       config: Release

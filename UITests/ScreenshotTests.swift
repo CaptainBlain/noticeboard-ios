@@ -1,0 +1,109 @@
+import XCTest
+
+/// Walks the main screens in light and dark and saves a screenshot of each.
+///
+/// Screenshots are attached to the test result and, when `SCREENSHOT_DIR` is set, written there as PNGs.
+/// Pass it through xcodebuild as `TEST_RUNNER_SCREENSHOT_DIR=/path/to/docs/screenshots`.
+final class ScreenshotTests: XCTestCase {
+    private let timeout: TimeInterval = 15
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    func testLightScreenshots() throws {
+        try captureAll(dark: false)
+    }
+
+    @MainActor
+    func testDarkScreenshots() throws {
+        try captureAll(dark: true)
+    }
+
+    @MainActor
+    private func captureAll(dark: Bool) throws {
+        // Board.
+        var app = launch(["-UseSampleBoard"], dark: dark)
+        XCTAssertTrue(app.buttons["AddEventButton"].waitForExistence(timeout: timeout))
+        settle(1.5)
+        snap("board", dark: dark)
+
+        // Detail of the event with a poster.
+        let card = app.buttons["EventCard-Harbour Lights Folk Night"]
+        XCTAssertTrue(card.waitForExistence(timeout: timeout))
+        card.tap()
+        XCTAssertTrue(app.buttons["AddToCalendarButton"].waitForExistence(timeout: timeout))
+        settle(2.5)
+        snap("detail", dark: dark)
+
+        // Capture sheet.
+        app = launch(["-UseSampleBoard"], dark: dark)
+        app.buttons["AddEventButton"].tap()
+        XCTAssertTrue(app.buttons["CameraOption"].waitForExistence(timeout: timeout))
+        settle(1)
+        snap("capture", dark: dark)
+
+        // Settings.
+        app = launch(["-UseSampleBoard"], dark: dark)
+        app.buttons["SettingsButton"].tap()
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: timeout))
+        settle(1)
+        snap("settings", dark: dark)
+
+        // Empty board.
+        app = launch(["-UseEmptyBoard"], dark: dark)
+        XCTAssertTrue(app.buttons["AddFirstEventButton"].waitForExistence(timeout: timeout))
+        settle(1.5)
+        snap("empty", dark: dark)
+
+        // Extracting, held mid scan.
+        app = launch(["-UseSampleBoard", "-AutoCaptureSamplePoster", "-FreezeExtraction"], dark: dark)
+        app.buttons["AddEventButton"].tap()
+        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: timeout))
+        settle(2.2)
+        snap("extracting", dark: dark)
+
+        // Review of the sample poster.
+        app = launch(["-UseSampleBoard", "-AutoCaptureSamplePoster"], dark: dark)
+        app.buttons["AddEventButton"].tap()
+        XCTAssertTrue(app.buttons["SaveButton"].waitForExistence(timeout: timeout))
+        settle(1.5)
+        snap("review", dark: dark)
+        app.terminate()
+    }
+
+    @MainActor
+    private func launch(_ arguments: [String], dark: Bool) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.terminate()
+        // British English formats, whatever the simulator's own region is.
+        app.launchArguments = arguments + ["-AppleLanguages", "(en-GB)", "-AppleLocale", "en_GB"] + (dark ? ["-UIAppearanceDark"] : [])
+        app.launch()
+        return app
+    }
+
+    private func settle(_ seconds: TimeInterval) {
+        RunLoop.current.run(until: Date().addingTimeInterval(seconds))
+    }
+
+    @MainActor
+    private func snap(_ name: String, dark: Bool) {
+        let fileName = dark ? "\(name)-dark" : name
+        let screenshot = XCUIScreen.main.screenshot()
+
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = fileName
+        attachment.lifetime = .keepAlways
+        add(attachment)
+
+        guard let directory = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"], !directory.isEmpty else { return }
+        let url = URL(fileURLWithPath: directory).appendingPathComponent("\(fileName).png")
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try screenshot.pngRepresentation.write(to: url)
+        } catch {
+            XCTFail("Could not write \(url.path): \(error)")
+        }
+    }
+}

@@ -68,16 +68,19 @@ Navigation bar titles are set to the same serif in `NavigationBarStyle`. Every s
 | `FieldRow` | Labelled text field with the "Not found on the poster" hint when the source had no value |
 | `NoticeCard` | Tinted message card for demo mode, notes and errors |
 | `InfoRow`, `CardDivider` | Facts on the detail screen and the rule between them |
+| `BoardHeader` | The board masthead: today's date as an accent eyebrow over the serif wordmark, with a round Settings button |
+| `FlowLayout` | A wrapping layout, used so every category pill is visible on the review screen |
+| `bottomBarBackground()` | Paper behind a pinned bottom bar, down through the home indicator, with a short fade above |
 | `zoomSource`, `zoomDestination` | Card to detail zoom transition on iOS 18, standard push on iOS 17 |
 
 Every component and screen has `#Preview`s in light, dark and a large accessibility text size.
 
 ## Screens
 
-- **Board:** cards grouped into Upcoming and Past with pinned headers, a floating "Add event" button, and a demo mode notice that opens Settings. The empty state is a small composition of pinned notes that drifts gently, with one clear call to action.
-- **Capture:** a sheet with three large options. While reading, the poster (or pasted text) is shown with a sweeping scan line and a status line that steps through "Reading the poster", "Finding the date", "Looking for the venue" and "Checking the details".
-- **Review:** cards fade in one after another. Categories are picked from pills. Save gives a success haptic and closes the sheet.
-- **Detail:** a stretchy poster header with the content sheet overlapping it, Add to Calendar as the primary action, a quiet map with points of interest hidden, and secondary booking and share buttons.
+- **Board:** a serif masthead with today's date, cards grouped into Upcoming and Past with pinned headers, and a floating "Add event" button over a paper fade so it never sits on top of text. In demo mode a notice links to Settings. The empty state is a small composition of pinned notes that drifts gently, with one clear call to action.
+- **Capture:** a sheet with three large options and a short tip. While reading, the whole poster (or pasted text) is shown at its own proportions with a sweeping scan line and a status line that steps through "Reading the poster", "Finding the date", "Looking for the venue" and "Checking the details".
+- **Review:** cards fade in one after another. Categories are picked from pills that wrap onto as many rows as they need. Save gives a success haptic and closes the sheet.
+- **Detail:** a stretchy header that shows the whole poster floating over a blurred copy of itself (or full bleed category artwork), with a scrim for the status bar and the content sheet overlapping it, Add to Calendar as the primary action, a quiet map with points of interest hidden, and secondary booking and share buttons.
 - **Settings:** the current mode, the API key in a secure field with a masked view once saved, privacy and about.
 
 ## Accessibility checklist
