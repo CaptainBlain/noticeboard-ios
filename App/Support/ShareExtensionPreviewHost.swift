@@ -10,14 +10,19 @@ import SwiftUI
 struct ShareExtensionPreviewHost: View {
     @Environment(\.modelContext) private var modelContext
     @State private var isPresented = true
+    @State private var failNextSave = LaunchOptions.failFirstShareSave
 
     var body: some View {
         BoardView()
             .sheet(isPresented: $isPresented) {
                 ShareRootView(
                     model: .sample(delay: LaunchOptions.freezeExtraction ? .seconds(3600) : .seconds(2)) { draft, source, poster in
+                        if failNextSave {
+                            failNextSave = false
+                            throw CocoaError(.fileWriteOutOfSpace)
+                        }
                         modelContext.insert(draft.makeEvent(source: source, posterImage: poster))
-                        try modelContext.save()
+                        try modelContext.saveKeepingAppAwake()
                     },
                     onFinish: { isPresented = false },
                     onCancel: { isPresented = false }

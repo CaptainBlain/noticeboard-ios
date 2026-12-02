@@ -22,7 +22,7 @@ enum CaptureErrorText {
         if error is ImagePreparer.Failure { return "Try a different photo." }
         if error is SharedItemReader.Failure { return "Share a photo of a poster, some text or a link to an event page." }
         if error is ShareSetupError {
-            return "Noticeboard needs to set up your board before the share sheet can add to it. Open the app, then share this again."
+            return "Noticeboard needs to move your board before the share sheet can add to it. Open the app, then share this again. If its Settings say sharing is not ready, free some storage and reopen the app first."
         }
         return "Please try again."
     }

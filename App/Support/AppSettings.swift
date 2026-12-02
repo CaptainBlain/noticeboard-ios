@@ -9,9 +9,12 @@ final class AppSettings {
     private let keyStore: any APIKeyStoring
     private(set) var maskedKey: String?
     var configuration = ClaudeConfiguration()
+    /// Set when the board could not be moved where the share extension can reach it this launch.
+    let storeProblem: BoardStore.Problem?
 
-    init(keyStore: any APIKeyStoring) {
+    init(keyStore: any APIKeyStoring, storeProblem: BoardStore.Problem? = nil) {
         self.keyStore = keyStore
+        self.storeProblem = storeProblem
         refresh()
     }
 

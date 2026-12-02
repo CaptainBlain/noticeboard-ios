@@ -3,9 +3,13 @@ import SwiftData
 import SwiftUI
 
 /// The home screen: saved events as cards, split into Upcoming and Past with sticky headers.
+///
+/// The navigation stack and sheets live here; the list and its `@Query` live in `BoardContent`.
+/// When the share extension adds an event, only `BoardContent` is rebuilt (through
+/// `refreshToken`), so it fetches again without popping a pushed detail or closing an open sheet.
 struct BoardView: View {
-    @Environment(AppSettings.self) private var settings
-    @Query(sort: \SavedEvent.startDate) private var events: [SavedEvent]
+    /// Changes when the board was edited in another process and needs fetching again.
+    var refreshToken: Date?
 
     @State private var isCapturing = false
     @State private var isShowingSettings = false
@@ -13,7 +17,8 @@ struct BoardView: View {
 
     var body: some View {
         NavigationStack {
-            content
+            BoardContent(isCapturing: $isCapturing, isShowingSettings: $isShowingSettings, zoom: zoom)
+                .id(refreshToken)
                 .paperBackground()
                 .navigationTitle("Noticeboard")
                 .toolbar(.hidden, for: .navigationBar)
@@ -27,7 +32,6 @@ struct BoardView: View {
                     EventDetailView(event: event)
                         .zoomDestination(id: event.id, in: zoom)
                 }
-                .safeAreaInset(edge: .bottom, spacing: 0) { addButton }
                 .sheet(isPresented: $isCapturing) {
                     CaptureSheet()
                 }
@@ -36,6 +40,21 @@ struct BoardView: View {
                 }
         }
         .tint(Palette.accent)
+    }
+}
+
+/// The board's cards, empty state and add button, backed by the `@Query`.
+private struct BoardContent: View {
+    @Binding var isCapturing: Bool
+    @Binding var isShowingSettings: Bool
+    let zoom: Namespace.ID
+
+    @Environment(AppSettings.self) private var settings
+    @Query(sort: \SavedEvent.startDate) private var events: [SavedEvent]
+
+    var body: some View {
+        content
+            .safeAreaInset(edge: .bottom, spacing: 0) { addButton }
     }
 
     @ViewBuilder

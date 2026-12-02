@@ -27,6 +27,8 @@ final class ShareModel {
     private(set) var poster: Data?
     private(set) var previewText: String?
     private(set) var source: CaptureSource = .photo
+    /// Set when Save failed. The review stays on screen with the user's edits, and Save retries.
+    private(set) var saveError: String?
     let isDemo: Bool
 
     private let load: Loader
@@ -91,15 +93,17 @@ final class ShareModel {
         task = nil
     }
 
-    /// Saves the checked draft. Returns whether it worked; on failure the review stays on screen.
+    /// Saves the checked draft. Returns whether it worked. On failure the review stays on screen,
+    /// edits and all, with `saveError` set, so tapping Save again retries.
     @discardableResult
     func save() -> Bool {
         do {
             try saver(draft, source, poster)
+            saveError = nil
             phase = .saved
             return true
         } catch {
-            phase = .failed(message: "That could not be saved.", suggestion: "Please try again, or add it from the app.", canRetry: false)
+            saveError = "That could not be saved. Your changes are still here, so try again."
             return false
         }
     }

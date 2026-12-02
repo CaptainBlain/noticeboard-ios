@@ -103,7 +103,13 @@ struct ShareRootView: View {
 
     private var saveBar: some View {
         VStack(spacing: Spacing.s) {
-            if let message = model.draft.validationMessage {
+            if let saveError = model.saveError {
+                Label(saveError, systemImage: "exclamationmark.triangle.fill")
+                    .font(.nbFootnote)
+                    .foregroundStyle(Palette.danger)
+                    .transition(.opacity)
+                    .accessibilityIdentifier("ShareSaveError")
+            } else if let message = model.draft.validationMessage {
                 Text(message)
                     .font(.nbFootnote)
                     .foregroundStyle(Palette.inkSecondary)
@@ -122,6 +128,7 @@ struct ShareRootView: View {
         .padding(.vertical, Spacing.m)
         .bottomBarBackground()
         .animation(Motion.animation(Motion.snappy, reduceMotion: reduceMotion), value: model.draft.validationMessage)
+        .animation(Motion.animation(Motion.snappy, reduceMotion: reduceMotion), value: model.saveError)
     }
 
     // MARK: Actions
@@ -132,7 +139,12 @@ struct ShareRootView: View {
     }
 
     private func save() {
-        guard model.save() else { return }
+        guard model.save() else {
+            if let saveError = model.saveError {
+                AccessibilityNotification.Announcement(saveError).post()
+            }
+            return
+        }
         saveFeedback.fire()
         Task {
             // Long enough to see the confirmation and feel the haptic before the sheet goes.

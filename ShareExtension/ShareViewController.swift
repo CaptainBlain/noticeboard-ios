@@ -16,7 +16,7 @@ final class ShareViewController: UIViewController {
         let keyStore = KeychainAPIKeyStore.shared
         let key = (try? keyStore.readKey()) ?? nil
         let hasKey = !(key ?? "").isEmpty
-        let storeURL = BoardStore.existingSharedStoreURL()
+        let storeURL = BoardStore.readySharedStoreURL()
 
         let model = ShareModel(
             isDemo: !hasKey,

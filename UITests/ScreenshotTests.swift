@@ -89,6 +89,28 @@ final class ScreenshotTests: XCTestCase {
         app.terminate()
     }
 
+    /// A failed save keeps the review and the user's edits on screen, and Save tries again.
+    @MainActor
+    func testShareExtensionSaveFailureKeepsEdits() throws {
+        let app = launch(["-ShowShareExtension", "-FailFirstShareSave"], dark: false)
+        let save = app.buttons["ShareSaveButton"]
+        XCTAssertTrue(save.waitForExistence(timeout: timeout))
+        let title = app.textFields.matching(NSPredicate(format: "value == %@", "Harbour Lights Folk Night")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: timeout))
+        // Tap past the end of the text, so typing appends.
+        title.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        title.typeText(" Extra")
+
+        save.tap()
+        XCTAssertTrue(app.staticTexts["ShareSaveError"].waitForExistence(timeout: timeout) || app.otherElements["ShareSaveError"].exists)
+        XCTAssertTrue(save.exists)
+        XCTAssertTrue(app.textFields.matching(NSPredicate(format: "value == %@", "Harbour Lights Folk Night Extra")).firstMatch.exists)
+
+        save.tap()
+        XCTAssertTrue(app.staticTexts["Saved to your board"].waitForExistence(timeout: timeout))
+        app.terminate()
+    }
+
     /// Saving from the share extension's screen confirms, closes and puts the event on the board.
     @MainActor
     func testShareExtensionSavesToTheBoard() throws {

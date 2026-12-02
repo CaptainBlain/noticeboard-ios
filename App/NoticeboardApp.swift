@@ -5,7 +5,8 @@ import SwiftUI
 @main
 struct NoticeboardApp: App {
     @State private var settings = AppSettings(
-        keyStore: LaunchOptions.isScreenshotMode ? InMemoryAPIKeyStore() : KeychainAPIKeyStore.resolveShared()
+        keyStore: LaunchOptions.isScreenshotMode ? InMemoryAPIKeyStore() : KeychainAPIKeyStore.resolveShared(),
+        storeProblem: Self.board.problem
     )
     @Environment(\.scenePhase) private var scenePhase
     /// Changes when the share extension has saved an event, so the board fetches again.
@@ -26,7 +27,7 @@ struct NoticeboardApp: App {
                     if latest != boardGeneration { boardGeneration = latest }
                 }
         }
-        .modelContainer(Self.container)
+        .modelContainer(Self.board.container)
     }
 
     @ViewBuilder
@@ -35,10 +36,10 @@ struct NoticeboardApp: App {
         if LaunchOptions.showShareExtension {
             ShareExtensionPreviewHost()
         } else {
-            BoardView().id(boardGeneration)
+            BoardView(refreshToken: boardGeneration)
         }
         #else
-        BoardView().id(boardGeneration)
+        BoardView(refreshToken: boardGeneration)
         #endif
     }
 
@@ -47,15 +48,16 @@ struct NoticeboardApp: App {
     ///
     /// Debug builds launched with `-UseSampleBoard` show the preview sample events in memory,
     /// which is how the README screenshots are captured. Release builds always use the real store.
-    private static let container: ModelContainer = {
+    private static let board: (container: ModelContainer, problem: BoardStore.Problem?) = {
         #if DEBUG
         if LaunchOptions.useSampleBoard || LaunchOptions.showShareExtension {
-            return PreviewData.container
+            return (PreviewData.container, nil)
         }
         if LaunchOptions.useEmptyBoard {
-            return PreviewData.emptyContainer
+            return (PreviewData.emptyContainer, nil)
         }
         #endif
-        return try! BoardStore.makeContainer(at: BoardStore.resolveStoreURL())
+        let opened = try! BoardStore.openBoard()
+        return (opened.container, opened.problem)
     }()
 }
