@@ -19,6 +19,20 @@ public enum ImagePreparer {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else {
             throw Failure.unreadableImage
         }
+        return try prepare(source: source, maxPixelLength: maxPixelLength, maxBytes: maxBytes)
+    }
+
+    /// Reads straight from a file, so a large photo is never held in memory at full size.
+    /// The share extension uses this, as extensions have a tight memory limit.
+    public static func prepare(contentsOf url: URL, maxPixelLength: Int = maxPixelLength, maxBytes: Int = maxBytes) throws -> Data {
+        let sourceOptions: [CFString: Any] = [kCGImageSourceShouldCache: false]
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, sourceOptions as CFDictionary) else {
+            throw Failure.unreadableImage
+        }
+        return try prepare(source: source, maxPixelLength: maxPixelLength, maxBytes: maxBytes)
+    }
+
+    private static func prepare(source: CGImageSource, maxPixelLength: Int, maxBytes: Int) throws -> Data {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
