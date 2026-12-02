@@ -1,0 +1,8 @@
+{
+  "id": "msg_fixture_max_tokens",
+  "type": "message",
+  "role": "assistant",
+  "content": [ { "type": "thinking", "thinking": "", "signature": "fixture" } ],
+  "stop_reason": "max_tokens",
+  "stop_details": null
+}

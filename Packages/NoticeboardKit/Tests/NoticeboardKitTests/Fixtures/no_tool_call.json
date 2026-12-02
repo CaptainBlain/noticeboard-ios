@@ -1,0 +1,8 @@
+{
+  "id": "msg_fixture_no_tool",
+  "type": "message",
+  "role": "assistant",
+  "content": [ { "type": "text", "text": "It looks like a concert poster." } ],
+  "stop_reason": "end_turn",
+  "stop_details": null
+}

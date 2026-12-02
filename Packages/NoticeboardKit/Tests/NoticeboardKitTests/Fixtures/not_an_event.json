@@ -1,0 +1,20 @@
+{
+  "id": "msg_fixture_not_event",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "tool_use",
+      "id": "toolu_fixture_4",
+      "name": "record_event",
+      "input": {
+        "is_event": false,
+        "title": null, "start_date": null, "start_time": null, "end_date": null, "end_time": null,
+        "venue": null, "address": null, "price": null, "organiser": null, "booking_url": null,
+        "summary": null, "category": "other", "notes": ["This is a shopping list."]
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_details": null
+}

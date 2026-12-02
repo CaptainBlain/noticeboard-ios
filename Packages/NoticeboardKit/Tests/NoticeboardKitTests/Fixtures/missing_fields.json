@@ -1,0 +1,20 @@
+{
+  "id": "msg_fixture_missing",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "tool_use",
+      "id": "toolu_fixture_3",
+      "name": "record_event",
+      "input": {
+        "title": "  Quiz Night  ",
+        "start_date": "2027-02-05",
+        "venue": "",
+        "price": "null",
+        "category": "something-new"
+      }
+    }
+  ],
+  "stop_reason": "tool_use"
+}

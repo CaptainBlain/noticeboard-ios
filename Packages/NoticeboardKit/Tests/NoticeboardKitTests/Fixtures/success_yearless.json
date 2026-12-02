@@ -1,0 +1,30 @@
+{
+  "id": "msg_fixture_yearless",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "tool_use",
+      "id": "toolu_fixture_2",
+      "name": "record_event",
+      "input": {
+        "is_event": true,
+        "title": "Spring Plant Swap",
+        "start_date": "--03-14",
+        "start_time": null,
+        "end_date": null,
+        "end_time": null,
+        "venue": "Library garden",
+        "address": null,
+        "price": "Free",
+        "organiser": null,
+        "booking_url": null,
+        "summary": "Bring a cutting, take a cutting.",
+        "category": "community",
+        "notes": ["The year is not shown on the flyer."]
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_details": null
+}

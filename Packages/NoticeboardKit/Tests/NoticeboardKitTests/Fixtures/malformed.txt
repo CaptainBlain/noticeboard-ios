@@ -1,0 +1,1 @@
+{"id":"msg_fixture_malformed","content":[{"type":"tool_use","name":"record_event","input":{"title":"Half a reply

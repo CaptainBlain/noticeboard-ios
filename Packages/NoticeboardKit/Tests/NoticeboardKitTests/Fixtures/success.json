@@ -1,0 +1,34 @@
+{
+  "id": "msg_fixture_success",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-sonnet-5-5",
+  "content": [
+    { "type": "thinking", "thinking": "", "signature": "fixture" },
+    { "type": "text", "text": "Recording the event." },
+    {
+      "type": "tool_use",
+      "id": "toolu_fixture_1",
+      "name": "record_event",
+      "input": {
+        "is_event": true,
+        "title": "Harbour Lights Folk Night",
+        "start_date": "2027-01-16",
+        "start_time": "19:30",
+        "end_date": null,
+        "end_time": "23:00",
+        "venue": "The Net Loft",
+        "address": "Quay Street, Whitby YO21 3PU",
+        "price": "12 pounds advance, 15 on the door",
+        "organiser": "Whitby Folk Collective",
+        "booking_url": "https://example.com/harbour-lights",
+        "summary": "An evening of traditional and new folk music with three local acts.",
+        "category": "music",
+        "notes": []
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_details": null,
+  "usage": { "input_tokens": 1820, "output_tokens": 240 }
+}

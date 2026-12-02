@@ -1,0 +1,12 @@
+{
+  "id": "msg_fixture_refusal",
+  "type": "message",
+  "role": "assistant",
+  "content": [],
+  "stop_reason": "refusal",
+  "stop_details": {
+    "type": "refusal",
+    "category": "general_harms",
+    "explanation": "The request was declined by a safety classifier."
+  }
+}
