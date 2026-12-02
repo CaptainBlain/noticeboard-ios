@@ -32,6 +32,7 @@ struct CalendarButton: View {
         }
         .buttonStyle(.primary)
         .disabled(isWorking)
+        .accessibilityIdentifier("AddToCalendarButton")
         .sensoryFeedback(.success, trigger: feedback)
         .accessibilityHint(isAdded ? "Adds another copy to your calendar" : "Adds this event to your default calendar")
         .alert("Calendar access is off", isPresented: $isShowingDenied) {

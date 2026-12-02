@@ -24,15 +24,15 @@ struct ExtractingView: View {
     var body: some View {
         VStack(spacing: Spacing.xl) {
             preview
-                .frame(maxWidth: .infinity)
-                .frame(height: posterHeight)
                 .overlay { ScanOverlay(reduceMotion: reduceMotion) }
-                .clipShape(.rect(cornerRadius: Radius.l, style: .continuous))
+                .clipShape(.rect(cornerRadius: Radius.m, style: .continuous))
                 .overlay {
-                    RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
+                    RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
                         .strokeBorder(Palette.hairline, lineWidth: Size.hairline)
                 }
                 .shadow(color: Elevation.floatingShadow, radius: Elevation.floatingRadius, y: Elevation.floatingY)
+                .frame(maxWidth: .infinity)
+                .padding(.top, Spacing.l)
                 .accessibilityHidden(true)
 
             VStack(spacing: Spacing.s) {
@@ -68,14 +68,18 @@ struct ExtractingView: View {
     @ViewBuilder
     private var preview: some View {
         if let image, let uiImage = UIImage(data: image) {
+            // The whole poster at its own proportions, so nothing is cropped while it is read.
+            let ratio = uiImage.size.width / max(uiImage.size.height, 1)
+            let height = min(posterHeight, Size.maxPreviewWidth / max(ratio, 0.01))
             Image(uiImage: uiImage)
                 .resizable()
-                .scaledToFill()
+                .frame(width: height * ratio, height: height)
         } else {
             Text(text ?? "")
                 .font(.system(.callout, design: .monospaced))
                 .foregroundStyle(Palette.inkSecondary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+                .frame(height: posterHeight * 0.6, alignment: .topLeading)
                 .padding(Spacing.l)
                 .background(Palette.surface)
         }
@@ -89,31 +93,40 @@ private struct ScanOverlay: View {
     var body: some View {
         if reduceMotion {
             Palette.accent.opacity(0.08)
+        } else if LaunchOptions.freezeExtraction {
+            // Screenshot runs hold the scan part way down the poster.
+            GeometryReader { proxy in
+                scan(at: proxy.size.height * 0.58)
+            }
+            .allowsHitTesting(false)
         } else {
             GeometryReader { proxy in
                 KeyframeAnimator(initialValue: 0.0, repeating: true) { progress in
-                    let y = proxy.size.height * progress
-                    ZStack(alignment: .top) {
-                        LinearGradient(
-                            colors: [Palette.accent.opacity(0), Palette.accent.opacity(0.28)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                        .frame(height: max(0, y))
-                        .frame(maxHeight: .infinity, alignment: .top)
-
-                        Rectangle()
-                            .fill(Palette.accent)
-                            .frame(height: Size.scanLine)
-                            .shadow(color: Palette.accent, radius: Spacing.s)
-                            .offset(y: y)
-                    }
+                    scan(at: proxy.size.height * progress)
                 } keyframes: { _ in
                     CubicKeyframe(1.0, duration: 1.6)
                     CubicKeyframe(0.0, duration: 1.6)
                 }
             }
             .allowsHitTesting(false)
+        }
+    }
+
+    private func scan(at y: CGFloat) -> some View {
+        ZStack(alignment: .top) {
+            LinearGradient(
+                colors: [Palette.accent.opacity(0), Palette.accent.opacity(0.32)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: max(0, y))
+            .frame(maxHeight: .infinity, alignment: .top)
+
+            Rectangle()
+                .fill(Palette.accent)
+                .frame(height: Size.scanLine)
+                .shadow(color: Palette.accent, radius: Spacing.s)
+                .offset(y: y)
         }
     }
 }
@@ -124,7 +137,7 @@ private struct ScanOverlay: View {
 }
 
 #Preview("Extracting text, dark") {
-    ExtractingView(image: nil, text: "Quiz night at the Crown, Friday 8pm, teams of up to six, 2 pounds a head.", isPoster: false) {}
+    ExtractingView(image: nil, text: "Quiz night at the Crown, Friday 8pm, teams of up to six, £2 a head.", isPoster: false) {}
         .paperBackground()
         .preferredColorScheme(.dark)
 }

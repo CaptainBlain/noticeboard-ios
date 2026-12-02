@@ -12,6 +12,8 @@ struct PosterArtwork: View {
     /// The longest side, in points, the image will be drawn at.
     var targetLength: CGFloat = Size.detailHeader
     var showsCentreSymbol = true
+    /// `.fit` shows the whole poster, which is how the detail header presents it.
+    var contentMode: ContentMode = .fill
 
     @Environment(\.displayScale) private var displayScale
     @State private var image: UIImage?
@@ -21,7 +23,7 @@ struct PosterArtwork: View {
             if let image {
                 Image(uiImage: image)
                     .resizable()
-                    .scaledToFill()
+                    .aspectRatio(contentMode: contentMode)
                     .transition(.opacity)
             } else {
                 CategoryArtwork(category: category, showsCentreSymbol: showsCentreSymbol)

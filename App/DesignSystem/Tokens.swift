@@ -60,9 +60,14 @@ enum Size {
     static let thumbnailWidth: CGFloat = 72
     static let thumbnailHeight: CGFloat = 92
     static let optionIcon: CGFloat = 48
-    static let detailHeader: CGFloat = 340
+    static let detailHeader: CGFloat = 420
+    static let bottomFade: CGFloat = 120
+    /// Room above a poster in the detail header for the status bar and navigation buttons.
+    static let detailPosterTopInset: CGFloat = 108
+    static let maxPreviewWidth: CGFloat = 320
+    static let posterAspect: CGFloat = 600.0 / 840.0
     static let mapHeight: CGFloat = 170
-    static let previewPoster: CGFloat = 320
+    static let previewPoster: CGFloat = 400
     static let hairline: CGFloat = 1
     static let scanLine: CGFloat = 3
     static let emptyArtwork: CGFloat = 220

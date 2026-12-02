@@ -16,8 +16,13 @@ struct BoardView: View {
             content
                 .paperBackground()
                 .navigationTitle("Noticeboard")
-                .toolbarBackground(Palette.paper, for: .navigationBar)
-                .toolbar { toolbar }
+                .toolbar(.hidden, for: .navigationBar)
+                .overlay(alignment: .top) {
+                    // Backs the status bar so cards scroll under paper, not under the clock.
+                    Palette.paper
+                        .frame(height: 0)
+                        .ignoresSafeArea(edges: .top)
+                }
                 .navigationDestination(for: SavedEvent.self) { event in
                     EventDetailView(event: event)
                         .zoomDestination(id: event.id, in: zoom)
@@ -36,10 +41,22 @@ struct BoardView: View {
     @ViewBuilder
     private var content: some View {
         if events.isEmpty {
-            EmptyBoardView { isCapturing = true }
+            VStack(spacing: 0) {
+                header
+                EmptyBoardView { isCapturing = true }
+            }
         } else {
             board
         }
+    }
+
+    private var header: some View {
+        BoardHeader {
+            isShowingSettings = true
+        }
+        .padding(.horizontal, Spacing.screen)
+        .padding(.top, Spacing.s)
+        .padding(.bottom, Spacing.xs)
     }
 
     private var board: some View {
@@ -47,7 +64,8 @@ struct BoardView: View {
             let sections = BoardSections.split(events, now: timeline.date)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Spacing.m, pinnedViews: [.sectionHeaders]) {
-                    if settings.isDemoMode {
+                    header
+                    if settings.showsDemoNotices {
                         demoBanner
                     }
                     if !sections.upcoming.isEmpty {
@@ -78,6 +96,7 @@ struct BoardView: View {
             }
             .buttonStyle(.plain)
             .padding(.horizontal, Spacing.screen)
+            .accessibilityIdentifier("EventCard-\(event.title)")
         }
     }
 
@@ -97,18 +116,23 @@ struct BoardView: View {
         .accessibilityHint("Opens Settings")
     }
 
-    @ToolbarContentBuilder
-    private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            Button("Settings", systemImage: "gearshape") {
-                isShowingSettings = true
+    @ViewBuilder
+    private var addButton: some View {
+        if !events.isEmpty {
+            ZStack(alignment: .bottom) {
+                // Fades the cards out behind the button so it never sits on top of text.
+                LinearGradient(colors: [Palette.paper.opacity(0), Palette.paper], startPoint: .top, endPoint: .bottom)
+                    .frame(height: Size.bottomFade)
+                    .allowsHitTesting(false)
+                    .ignoresSafeArea(edges: .bottom)
+                    .accessibilityHidden(true)
+                addButtonLabel
             }
         }
     }
 
-    @ViewBuilder
-    private var addButton: some View {
-        if !events.isEmpty {
+    private var addButtonLabel: some View {
+        Group {
             Button {
                 isCapturing = true
             } label: {
@@ -117,6 +141,7 @@ struct BoardView: View {
             .buttonStyle(.floating)
             .padding(.bottom, Spacing.l)
             .accessibilityHint("Capture a poster, photo or message")
+            .accessibilityIdentifier("AddEventButton")
         }
     }
 }

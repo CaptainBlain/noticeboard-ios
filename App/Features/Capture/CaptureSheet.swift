@@ -14,6 +14,7 @@ struct CaptureSheet: View {
     @State private var photoItem: PhotosPickerItem?
     @State private var isShowingCamera = false
     @State private var saveFeedback = FeedbackTrigger()
+    @State private var didAutoCapture = false
 
     var body: some View {
         NavigationStack(path: $model.path) {
@@ -37,7 +38,6 @@ struct CaptureSheet: View {
             .paperBackground()
             .navigationTitle("Add an event")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Palette.paper, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") {
@@ -50,7 +50,7 @@ struct CaptureSheet: View {
                 switch route {
                 case .paste:
                     PasteTextView { text in
-                        model.startText(text, extractor: settings.makeExtractor(), isDemo: settings.isDemoMode)
+                        model.startText(text, extractor: settings.makeExtractor(), isDemo: settings.showsDemoNotices)
                     }
                 case .review(let payload):
                     ReviewView(payload: payload, mode: .create) { draft in
@@ -61,6 +61,7 @@ struct CaptureSheet: View {
         }
         .tint(Palette.accent)
         .sensoryFeedback(.success, trigger: saveFeedback)
+        .task { autoCaptureIfRequested() }
         .onChange(of: photoItem) { _, item in
             guard let item else { return }
             photoItem = nil
@@ -69,12 +70,12 @@ struct CaptureSheet: View {
                     throw ImagePreparer.Failure.unreadableImage
                 }
                 return data
-            }, source: .photo, extractor: settings.makeExtractor(), isDemo: settings.isDemoMode)
+            }, source: .photo, extractor: settings.makeExtractor(), isDemo: settings.showsDemoNotices)
         }
         .fullScreenCover(isPresented: $isShowingCamera) {
             CameraPicker { image in
                 let data = image.jpegData(compressionQuality: 0.9) ?? Data()
-                model.startImage({ data }, source: .camera, extractor: settings.makeExtractor(), isDemo: settings.isDemoMode)
+                model.startImage({ data }, source: .camera, extractor: settings.makeExtractor(), isDemo: settings.showsDemoNotices)
             }
             .ignoresSafeArea()
         }
@@ -122,6 +123,7 @@ struct CaptureSheet: View {
             }
             .buttonStyle(.plain)
             .disabled(!CameraPicker.isAvailable)
+            .accessibilityIdentifier("CameraOption")
 
             NavigationLink(value: CaptureRoute.paste) {
                 CaptureOption(
@@ -133,14 +135,25 @@ struct CaptureSheet: View {
             }
             .buttonStyle(.plain)
 
-            if settings.isDemoMode {
-                Label("Demo mode: results are sample events.", systemImage: "wand.and.stars")
-                    .font(.nbFootnote)
-                    .foregroundStyle(Palette.inkSecondary)
-                    .padding(.top, Spacing.s)
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                Label("Posters read best straight on, filling most of the frame.", systemImage: "lightbulb")
+                if settings.showsDemoNotices {
+                    Label("Demo mode: results are sample events.", systemImage: "wand.and.stars")
+                }
             }
+            .font(.nbFootnote)
+            .foregroundStyle(Palette.inkSecondary)
+            .padding(.top, Spacing.s)
         }
         .padding(Spacing.screen)
+    }
+
+    /// Screenshot runs read the sample poster straight away, without the system photo picker.
+    private func autoCaptureIfRequested() {
+        guard LaunchOptions.autoCaptureSamplePoster, !didAutoCapture else { return }
+        didAutoCapture = true
+        let poster = PreviewData.harbourPoster
+        model.startImage({ poster }, source: .photo, extractor: settings.makeExtractor(), isDemo: settings.showsDemoNotices)
     }
 
     private func save(_ draft: EventDraft, payload: ReviewPayload) {

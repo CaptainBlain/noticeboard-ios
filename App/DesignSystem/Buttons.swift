@@ -8,11 +8,11 @@ struct PrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
-            .foregroundStyle(Palette.onAccent)
+            .foregroundStyle(isEnabled ? Palette.onAccent : Palette.inkTertiary)
             .frame(maxWidth: .infinity, minHeight: Size.minTapTarget)
             .padding(.vertical, Spacing.s)
             .padding(.horizontal, Spacing.l)
-            .background(isEnabled ? Palette.accent : Palette.inkTertiary, in: .rect(cornerRadius: Radius.m, style: .continuous))
+            .background(isEnabled ? Palette.accent : Palette.surfaceSunken, in: .rect(cornerRadius: Radius.m, style: .continuous))
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
             .opacity(configuration.isPressed ? 0.9 : 1)
             .animation(Motion.animation(Motion.snappy, reduceMotion: reduceMotion), value: configuration.isPressed)

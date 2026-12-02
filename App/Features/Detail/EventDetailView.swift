@@ -18,7 +18,13 @@ struct EventDetailView: View {
         ScrollView {
             VStack(spacing: 0) {
                 StretchyHeader(height: headerHeight) {
-                    PosterArtwork(imageData: event.posterImage, category: event.category, cacheKey: event.id.uuidString, targetLength: headerHeight * 1.5)
+                    header
+                        .overlay(alignment: .top) {
+                            // Keeps the status bar and back button legible over bright posters.
+                            LinearGradient(colors: [.black.opacity(0.45), .clear], startPoint: .top, endPoint: .bottom)
+                                .frame(height: headerHeight * 0.4)
+                                .allowsHitTesting(false)
+                        }
                 }
 
                 VStack(alignment: .leading, spacing: Spacing.xl) {
@@ -46,6 +52,7 @@ struct EventDetailView: View {
         .paperBackground()
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -86,6 +93,29 @@ struct EventDetailView: View {
                 }
             }
             .tint(Palette.accent)
+        }
+    }
+
+    /// A poster is shown whole, floating over a blurred copy of itself. Events without one
+    /// get full bleed category artwork.
+    @ViewBuilder
+    private var header: some View {
+        if let poster = event.posterImage {
+            PosterArtwork(imageData: poster, category: event.category, cacheKey: event.id.uuidString, targetLength: headerHeight * 1.5, contentMode: .fit)
+                .clipShape(.rect(cornerRadius: Radius.s, style: .continuous))
+                .shadow(color: .black.opacity(0.35), radius: Elevation.floatingRadius, y: Elevation.floatingY)
+                .padding(.top, Size.detailPosterTopInset)
+                .padding(.bottom, Radius.xl + Spacing.l)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background {
+                    // The backdrop never affects layout, so the poster always sits between the bars.
+                    PosterArtwork(imageData: poster, category: event.category, cacheKey: event.id.uuidString, targetLength: headerHeight)
+                        .blur(radius: Spacing.xxl)
+                        .scaleEffect(1.3)
+                        .overlay(Color.black.opacity(0.25))
+                }
+        } else {
+            PosterArtwork(imageData: nil, category: event.category, targetLength: headerHeight)
         }
     }
 

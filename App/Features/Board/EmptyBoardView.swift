@@ -31,6 +31,7 @@ struct EmptyBoardView: View {
                 }
                 .buttonStyle(.primary)
                 .padding(.horizontal, Spacing.xxl)
+                .accessibilityIdentifier("AddFirstEventButton")
             }
             .frame(maxWidth: .infinity)
         }

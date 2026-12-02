@@ -22,6 +22,21 @@ extension View {
         modifier(CardBackground(radius: radius, padding: padding))
     }
 
+    /// Background for a bar pinned to the bottom edge: solid paper down through the home indicator,
+    /// with a short fade above so content slides away under it.
+    func bottomBarBackground() -> some View {
+        background {
+            Palette.paper
+                .ignoresSafeArea(edges: .bottom)
+                .overlay(alignment: .top) {
+                    LinearGradient(colors: [Palette.paper.opacity(0), Palette.paper], startPoint: .top, endPoint: .bottom)
+                        .frame(height: Spacing.xl)
+                        .offset(y: -Spacing.xl)
+                        .allowsHitTesting(false)
+                }
+        }
+    }
+
     /// Paper background for whole screens.
     func paperBackground() -> some View {
         background(Palette.paper.ignoresSafeArea())

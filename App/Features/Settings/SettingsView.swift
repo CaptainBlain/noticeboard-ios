@@ -28,7 +28,6 @@ struct SettingsView: View {
             .paperBackground()
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Palette.paper, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
@@ -127,7 +126,7 @@ struct SettingsView: View {
                 .labelStyle(EyebrowLabelStyle())
             Text("Photos and text you capture are sent only to the Claude API, using your own key, and only when you ask Noticeboard to read them. Images are resized and compressed first. In demo mode nothing leaves your phone. Links are opened directly from your phone.")
                 .font(.nbCallout)
-                .foregroundStyle(Palette.ink)
+                .foregroundStyle(Palette.inkSecondary)
         }
         .card()
     }

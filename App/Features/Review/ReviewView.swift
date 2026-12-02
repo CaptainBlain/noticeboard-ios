@@ -43,7 +43,6 @@ struct ReviewView: View {
         .paperBackground()
         .navigationTitle(mode == .create ? "Review" : "Edit event")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Palette.paper, for: .navigationBar)
         .safeAreaInset(edge: .bottom) { saveBar }
         .task { await reveal() }
     }
@@ -93,8 +92,8 @@ struct ReviewView: View {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Label("Category", systemImage: "square.grid.2x2")
                     .labelStyle(EyebrowLabelStyle())
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: Spacing.s) {
+                FlowLayout {
+                    Group {
                         ForEach(EventCategory.allCases) { category in
                             Button {
                                 withAnimation(Motion.animation(Motion.snappy, reduceMotion: reduceMotion)) {
@@ -109,7 +108,6 @@ struct ReviewView: View {
                         }
                     }
                 }
-                .scrollClipDisabled()
             }
         }
         .card()
@@ -177,10 +175,11 @@ struct ReviewView: View {
             }
             .buttonStyle(.primary)
             .disabled(!draft.canSave)
+            .accessibilityIdentifier("SaveButton")
         }
         .padding(.horizontal, Spacing.screen)
         .padding(.vertical, Spacing.m)
-        .background(Palette.paper.opacity(0.96))
+        .bottomBarBackground()
         .animation(Motion.animation(Motion.snappy, reduceMotion: reduceMotion), value: draft.validationMessage)
     }
 

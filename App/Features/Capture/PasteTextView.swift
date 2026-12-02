@@ -71,7 +71,7 @@ struct PasteTextView: View {
             .disabled(trimmed.isEmpty)
             .padding(.horizontal, Spacing.screen)
             .padding(.vertical, Spacing.m)
-            .background(Palette.paper.opacity(0.96))
+            .bottomBarBackground()
         }
         .onAppear { isFocused = true }
     }
