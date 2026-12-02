@@ -84,7 +84,7 @@ public struct DemoEventExtractor: EventExtractor {
             title: "Winter Voices: Community Choir Concert",
             daysAhead: 9, hour: 19, minute: 0, durationMinutes: 120,
             venue: "St Martin's Parish Hall", address: nil,
-            price: "8 pounds, under 16s free", organiser: nil,
+            price: "£8, under 16s free", organiser: nil,
             bookingURL: "https://example.com/winter-voices",
             summary: "A seasonal concert of carols and folk songs, with mince pies in the interval.",
             category: .music
@@ -93,7 +93,7 @@ public struct DemoEventExtractor: EventExtractor {
             title: "Pottery Taster Evening",
             daysAhead: 6, hour: 18, minute: 30, durationMinutes: nil,
             venue: "The Kiln Room", address: "14 Mill Lane, Bath BA1 1AA",
-            price: "35 pounds including materials", organiser: "The Kiln Room",
+            price: "£35 including materials", organiser: "The Kiln Room",
             bookingURL: "https://example.com/kiln-taster",
             summary: "A beginners' session on the wheel. Pieces are glazed and ready to collect two weeks later.",
             category: .arts

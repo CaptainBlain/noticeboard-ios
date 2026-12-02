@@ -36,7 +36,7 @@ public enum EventTool {
             "end_time": nullableString("Local end time as 24-hour HH:MM. Null if not stated."),
             "venue": nullableString("The name of the place, for example a hall, pub or park."),
             "address": nullableString("The street address or town, as written. Null if only a venue name is given."),
-            "price": nullableString("The price as written, for example 'Free' or '5 pounds on the door'."),
+            "price": nullableString("The price as written, for example 'Free' or '£5 on the door'."),
             "organiser": nullableString("Who is running the event."),
             "booking_url": nullableString("A full URL for tickets or booking, only if printed or linked in the source."),
             "summary": nullableString("One or two factual sentences describing the event, using only the source."),
