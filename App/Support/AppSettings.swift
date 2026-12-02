@@ -57,19 +57,6 @@ final class AppSettings {
         return "\u{2022}\u{2022}\u{2022}\u{2022} \(suffix)"
     }
 
-    #if DEBUG
-    /// Always returns the same event. Used by screenshot runs so the review matches the sample poster.
-    struct FixedEventExtractor: EventExtractor {
-        let event: ExtractedEvent
-        let delay: Duration
-
-        func extract(from source: ExtractionSource, context: ExtractionContext) async throws -> ExtractedEvent {
-            try await Task.sleep(for: delay)
-            return event
-        }
-    }
-    #endif
-
     static let preview = AppSettings(keyStore: InMemoryAPIKeyStore())
     static let previewWithKey = AppSettings(keyStore: InMemoryAPIKeyStore(key: "sk-ant-preview-1234"))
 }

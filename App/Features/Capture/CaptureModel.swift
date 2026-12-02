@@ -117,14 +117,10 @@ final class CaptureModel {
     }
 
     static func message(for error: Error) -> String {
-        if let error = error as? ExtractionError { return error.errorDescription ?? "Something went wrong." }
-        if error is ImagePreparer.Failure { return "That image could not be read." }
-        return "Something went wrong."
+        CaptureErrorText.message(for: error)
     }
 
     static func suggestion(for error: Error) -> String? {
-        if let error = error as? ExtractionError { return error.recoverySuggestion }
-        if error is ImagePreparer.Failure { return "Try a different photo." }
-        return "Please try again."
+        CaptureErrorText.suggestion(for: error)
     }
 }
