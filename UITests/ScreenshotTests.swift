@@ -77,7 +77,8 @@ final class ScreenshotTests: XCTestCase {
         // system share sheet, so the app presents the extension's screen itself.
         app = launch(["-ShowShareExtension", "-FreezeExtraction"], dark: dark)
         XCTAssertTrue(app.staticTexts["Add to Noticeboard"].waitForExistence(timeout: timeout))
-        settle(2.2)
+        // Past the last status change, so the status line is not caught mid transition.
+        settle(5)
         snap("share-extracting", dark: dark)
 
         // The share extension's compact review.

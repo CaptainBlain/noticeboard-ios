@@ -21,9 +21,7 @@ struct ShareRootView: View {
                     case .opening:
                         opening
                     case .reading:
-                        ExtractingView(image: model.poster, text: model.previewText, isPoster: model.isPoster) {
-                            cancel()
-                        }
+                        ExtractingView(image: model.poster, text: model.previewText, isPoster: model.isPoster, onCancel: nil)
                     case .review:
                         ShareReviewView(model: model)
                     case .saved:
