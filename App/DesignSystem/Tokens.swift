@@ -61,7 +61,7 @@ enum Size {
     static let thumbnailHeight: CGFloat = 92
     static let optionIcon: CGFloat = 48
     static let detailHeader: CGFloat = 420
-    static let bottomFade: CGFloat = 120
+    static let bottomFade: CGFloat = 40
     /// Room above a poster in the detail header for the status bar and navigation buttons.
     static let detailPosterTopInset: CGFloat = 108
     static let maxPreviewWidth: CGFloat = 320

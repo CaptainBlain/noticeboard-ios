@@ -27,7 +27,7 @@ struct BoardView: View {
                     EventDetailView(event: event)
                         .zoomDestination(id: event.id, in: zoom)
                 }
-                .overlay(alignment: .bottom) { addButton }
+                .safeAreaInset(edge: .bottom, spacing: 0) { addButton }
                 .sheet(isPresented: $isCapturing) {
                     CaptureSheet()
                 }
@@ -83,7 +83,7 @@ struct BoardView: View {
                         }
                     }
                 }
-                .padding(.bottom, Spacing.xxxl + Spacing.xxl)
+                .padding(.bottom, Spacing.l)
             }
         }
     }
@@ -116,30 +116,21 @@ struct BoardView: View {
         .accessibilityHint("Opens Settings")
     }
 
+    /// The add button sits in a bottom inset on solid paper, so the last card can always scroll
+    /// clear of it and nothing shows through behind it.
     @ViewBuilder
     private var addButton: some View {
         if !events.isEmpty {
-            ZStack(alignment: .bottom) {
-                // Fades the cards out behind the button so it never sits on top of text.
-                LinearGradient(colors: [Palette.paper.opacity(0), Palette.paper], startPoint: .top, endPoint: .bottom)
-                    .frame(height: Size.bottomFade)
-                    .allowsHitTesting(false)
-                    .ignoresSafeArea(edges: .bottom)
-                    .accessibilityHidden(true)
-                addButtonLabel
-            }
-        }
-    }
-
-    private var addButtonLabel: some View {
-        Group {
             Button {
                 isCapturing = true
             } label: {
                 Label("Add event", systemImage: "plus.viewfinder")
             }
             .buttonStyle(.floating)
-            .padding(.bottom, Spacing.l)
+            .padding(.top, Spacing.s)
+            .padding(.bottom, Spacing.s)
+            .frame(maxWidth: .infinity)
+            .bottomBarBackground(fadeHeight: Size.bottomFade)
             .accessibilityHint("Capture a poster, photo or message")
             .accessibilityIdentifier("AddEventButton")
         }

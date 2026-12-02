@@ -4,6 +4,7 @@ import XCTest
 ///
 /// Screenshots are attached to the test result and, when `SCREENSHOT_DIR` is set, written there as PNGs.
 /// Pass it through xcodebuild as `TEST_RUNNER_SCREENSHOT_DIR=/path/to/docs/screenshots`.
+/// Set `TEST_RUNNER_SCREENSHOT_ONLY=board` to capture just the board.
 final class ScreenshotTests: XCTestCase {
     private let timeout: TimeInterval = 15
 
@@ -28,6 +29,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["AddEventButton"].waitForExistence(timeout: timeout))
         settle(1.5)
         snap("board", dark: dark)
+        if ProcessInfo.processInfo.environment["SCREENSHOT_ONLY"] == "board" { return }
 
         // Detail of the event with a poster.
         let card = app.buttons["EventCard-Harbour Lights Folk Night"]

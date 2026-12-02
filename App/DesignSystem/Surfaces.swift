@@ -24,15 +24,24 @@ extension View {
 
     /// Background for a bar pinned to the bottom edge: solid paper down through the home indicator,
     /// with a short fade above so content slides away under it.
-    func bottomBarBackground() -> some View {
+    func bottomBarBackground(fadeHeight: CGFloat = Spacing.xl) -> some View {
         background {
             Palette.paper
                 .ignoresSafeArea(edges: .bottom)
                 .overlay(alignment: .top) {
-                    LinearGradient(colors: [Palette.paper.opacity(0), Palette.paper], startPoint: .top, endPoint: .bottom)
-                        .frame(height: Spacing.xl)
-                        .offset(y: -Spacing.xl)
-                        .allowsHitTesting(false)
+                    LinearGradient(
+                        stops: [
+                            .init(color: Palette.paper.opacity(0), location: 0),
+                            .init(color: Palette.paper.opacity(0.85), location: 0.6),
+                            .init(color: Palette.paper, location: 1)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: fadeHeight)
+                    .offset(y: -fadeHeight)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
                 }
         }
     }
