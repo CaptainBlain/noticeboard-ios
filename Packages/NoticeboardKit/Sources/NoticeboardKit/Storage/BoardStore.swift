@@ -25,13 +25,13 @@ public enum BoardStore {
         return storeURL(in: container.appending(path: "Library/Application Support", directoryHint: .isDirectory))
     }
 
-    /// The shared store, only if the app has already created it. The share extension saves only
-    /// to an existing store: creating one before the app has moved the old board across would
-    /// leave that board behind.
-    public static func existingSharedStoreURL(fileManager: FileManager = .default) -> URL? {
-        guard let url = sharedStoreURL(fileManager: fileManager),
-              fileManager.fileExists(atPath: url.path(percentEncoded: false))
-        else { return nil }
+    /// The shared store, only once the app has finished moving the board into it. The share
+    /// extension saves only to a ready store: creating one before the app has moved the old board
+    /// across would leave that board behind.
+    public static func readySharedStoreURL(fileManager: FileManager = .default) -> URL? {
+        guard let url = sharedStoreURL(fileManager: fileManager), isMigrated(url, fileManager: fileManager) else {
+            return nil
+        }
         return url
     }
 
@@ -58,67 +58,132 @@ public enum BoardStore {
         ]
     }
 
+    /// Written next to the shared store once every file is in place. Only this marker means
+    /// "migrated": a store file on its own may be a copy that was interrupted.
+    public static func migrationMarkerURL(for sharedURL: URL) -> URL {
+        sharedURL.deletingLastPathComponent().appending(path: "\(sharedURL.lastPathComponent).migrated", directoryHint: .notDirectory)
+    }
+
+    public static func isMigrated(_ sharedURL: URL, fileManager: FileManager = .default) -> Bool {
+        fileManager.fileExists(atPath: migrationMarkerURL(for: sharedURL).path(percentEncoded: false))
+    }
+
     public enum MigrationResult: Equatable, Sendable {
-        /// The legacy store was copied into the shared location and removed from the old one.
+        /// The legacy store was copied into the shared location. The legacy files stay until the
+        /// shared store has been opened (see `removeLegacyStore`).
         case moved
-        /// The shared store already exists, so nothing was touched.
+        /// The marker is there, so nothing was touched.
         case alreadyShared
         /// There was no legacy store to move (a new install).
         case nothingToMove
     }
 
-    /// Moves a store from `legacyURL` to `sharedURL` once.
+    /// Something the user should know about the board's storage.
+    public enum Problem: Equatable, Sendable {
+        /// The board could not be moved into the shared container this launch, so the app is
+        /// using it where it was and the share extension cannot save yet. The next launch retries.
+        case couldNotMove
+    }
+
+    /// Copies a store from `legacyURL` to `sharedURL`.
     ///
-    /// Files are copied first and the legacy files are only removed after every copy has
-    /// succeeded. If a copy fails, the partial copies are removed and the error is thrown, so the
-    /// caller can keep using the legacy store and try again on the next launch. It must run before
-    /// any `ModelContainer` opens either store.
+    /// Every file is first copied into a staging folder beside the shared store, then moved into
+    /// place with renames, the SQLite file last, and finally the marker is written. If anything
+    /// fails, or the app is killed part way, there is no marker, the legacy store is untouched, and
+    /// the next launch starts again from it. Must run before any `ModelContainer` opens either store.
     @discardableResult
     public static func migrateLegacyStoreIfNeeded(
         from legacyURL: URL,
         to sharedURL: URL,
         fileManager: FileManager = .default
     ) throws -> MigrationResult {
-        if fileManager.fileExists(atPath: sharedURL.path(percentEncoded: false)) {
-            return .alreadyShared
-        }
-        guard fileManager.fileExists(atPath: legacyURL.path(percentEncoded: false)) else {
+        if isMigrated(sharedURL, fileManager: fileManager) { return .alreadyShared }
+        let directory = sharedURL.deletingLastPathComponent()
+        try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+
+        guard exists(legacyURL, fileManager) else {
+            try writeMarker(for: sharedURL)
             return .nothingToMove
         }
 
-        let pairs = zip(storeFiles(for: legacyURL), storeFiles(for: sharedURL))
-            .filter { fileManager.fileExists(atPath: $0.0.path(percentEncoded: false)) }
+        let staging = directory.appending(path: ".\(sharedURL.lastPathComponent)-staging", directoryHint: .isDirectory)
+        try? fileManager.removeItem(at: staging)
+        try fileManager.createDirectory(at: staging, withIntermediateDirectories: true)
+        defer { try? fileManager.removeItem(at: staging) }
 
-        try fileManager.createDirectory(at: sharedURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        var copied: [URL] = []
-        do {
-            // The SQLite file goes last, so a shared store only "exists" once everything is in place.
-            for (source, destination) in pairs.reversed() {
-                if fileManager.fileExists(atPath: destination.path(percentEncoded: false)) {
-                    try fileManager.removeItem(at: destination)
-                }
-                try fileManager.copyItem(at: source, to: destination)
-                copied.append(destination)
-            }
-        } catch {
-            for url in copied { try? fileManager.removeItem(at: url) }
-            throw error
+        // 1. Copy into staging. A failure here leaves the shared location as it was.
+        var staged: [(staged: URL, destination: URL)] = []
+        for (source, destination) in zip(storeFiles(for: legacyURL), storeFiles(for: sharedURL)) where exists(source, fileManager) {
+            let copy = staging.appending(path: destination.lastPathComponent, directoryHint: destination.hasDirectoryPath ? .isDirectory : .notDirectory)
+            try fileManager.copyItem(at: source, to: copy)
+            staged.append((copy, destination))
         }
 
-        for (source, _) in pairs { try? fileManager.removeItem(at: source) }
+        // 2. Clear anything left by an earlier, interrupted attempt that this copy does not replace,
+        // so a stale write ahead log can never be paired with a different database.
+        let destinations = Set(staged.map(\.destination.lastPathComponent))
+        for file in storeFiles(for: sharedURL) where !destinations.contains(file.lastPathComponent) && exists(file, fileManager) {
+            try fileManager.removeItem(at: file)
+        }
+
+        // 3. Rename into place, the SQLite file last.
+        for (copy, destination) in staged.reversed() {
+            if exists(destination, fileManager) {
+                _ = try fileManager.replaceItemAt(destination, withItemAt: copy)
+            } else {
+                try fileManager.moveItem(at: copy, to: destination)
+            }
+        }
+
+        // 4. Only now is the move complete.
+        try writeMarker(for: sharedURL)
         return .moved
     }
 
-    /// The store to open: the shared one (after moving any legacy store into it), or the legacy
-    /// one when there is no app group or the move failed.
-    public static func resolveStoreURL(fileManager: FileManager = .default) -> URL {
-        guard let shared = sharedStoreURL(fileManager: fileManager) else { return legacyStoreURL }
-        do {
-            try migrateLegacyStoreIfNeeded(from: legacyStoreURL, to: shared, fileManager: fileManager)
-            return shared
-        } catch {
-            return legacyStoreURL
+    /// Deletes the legacy store, once the move is complete. Call it only after a `ModelContainer`
+    /// has opened the shared store successfully.
+    public static func removeLegacyStore(at legacyURL: URL, sharedURL: URL, fileManager: FileManager = .default) {
+        guard isMigrated(sharedURL, fileManager: fileManager) else { return }
+        for file in storeFiles(for: legacyURL) where exists(file, fileManager) {
+            try? fileManager.removeItem(at: file)
         }
+    }
+
+    /// The board's container, and anything worth telling the user about it.
+    public struct OpenedBoard {
+        public let container: ModelContainer
+        public let url: URL
+        public let problem: Problem?
+    }
+
+    /// Opens the board: moves it into the shared container if needed, opens it there, and only
+    /// then removes the old copy. If the move fails, or the moved copy will not open, it opens the
+    /// legacy store instead and reports `.couldNotMove`; the next launch tries again.
+    public static func openBoard(
+        legacyURL: URL = legacyStoreURL,
+        sharedURL: URL? = sharedStoreURL(),
+        fileManager: FileManager = .default
+    ) throws -> OpenedBoard {
+        guard let sharedURL else {
+            // No app group (an unsigned build): keep the board where it has always been.
+            return OpenedBoard(container: try makeContainer(at: legacyURL), url: legacyURL, problem: nil)
+        }
+        do {
+            try migrateLegacyStoreIfNeeded(from: legacyURL, to: sharedURL, fileManager: fileManager)
+        } catch {
+            return OpenedBoard(container: try makeContainer(at: legacyURL), url: legacyURL, problem: .couldNotMove)
+        }
+        let container: ModelContainer
+        do {
+            container = try makeContainer(at: sharedURL)
+        } catch {
+            guard exists(legacyURL, fileManager) else { throw error }
+            // The copy would not open. Forget it, so the next launch copies again.
+            try? fileManager.removeItem(at: migrationMarkerURL(for: sharedURL))
+            return OpenedBoard(container: try makeContainer(at: legacyURL), url: legacyURL, problem: .couldNotMove)
+        }
+        removeLegacyStore(at: legacyURL, sharedURL: sharedURL, fileManager: fileManager)
+        return OpenedBoard(container: container, url: sharedURL, problem: nil)
     }
 
     /// Opens the board's container at `url`.
@@ -126,6 +191,14 @@ public enum BoardStore {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         let configuration = ModelConfiguration(url: url)
         return try ModelContainer(for: SavedEvent.self, configurations: configuration)
+    }
+
+    private static func exists(_ url: URL, _ fileManager: FileManager) -> Bool {
+        fileManager.fileExists(atPath: url.path(percentEncoded: false))
+    }
+
+    private static func writeMarker(for sharedURL: URL) throws {
+        try Data("1".utf8).write(to: migrationMarkerURL(for: sharedURL), options: .atomic)
     }
 }
 

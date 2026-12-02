@@ -49,92 +49,133 @@ struct BoardStoreTests {
         #expect(names == ["default.store", "default.store-wal", "default.store-shm", ".default_SUPPORT"])
     }
 
-    @Test func movesTheLegacyStoreOnce() throws {
+    /// Writes a fake legacy store with every kind of file.
+    private func makeLegacyStore(at legacy: URL, contents: String = "sqlite") throws {
+        let files = BoardStore.storeFiles(for: legacy)
+        try FileManager.default.createDirectory(at: legacy.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(contents.utf8).write(to: files[0])
+        try Data("wal".utf8).write(to: files[1])
+        try Data("shm".utf8).write(to: files[2])
+        let external = files[3].appending(path: "_EXTERNAL_DATA")
+        try FileManager.default.createDirectory(at: external, withIntermediateDirectories: true)
+        try Data("poster".utf8).write(to: external.appending(path: "poster-1"))
+    }
+
+    @Test func copiesEveryFileAndMarksTheMoveComplete() throws {
         let folder = try TemporaryFolder()
         let legacy = folder.url.appending(path: "app/Application Support/default.store")
         let shared = folder.url.appending(path: "group/Library/Application Support/default.store")
-        let legacyFiles = BoardStore.storeFiles(for: legacy)
-        try FileManager.default.createDirectory(at: legacy.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try Data("sqlite".utf8).write(to: legacyFiles[0])
-        try Data("wal".utf8).write(to: legacyFiles[1])
-        try Data("shm".utf8).write(to: legacyFiles[2])
-        let external = legacyFiles[3].appending(path: "_EXTERNAL_DATA")
-        try FileManager.default.createDirectory(at: external, withIntermediateDirectories: true)
-        try Data("poster".utf8).write(to: external.appending(path: "poster-1"))
+        try makeLegacyStore(at: legacy)
 
-        let result = try BoardStore.migrateLegacyStoreIfNeeded(from: legacy, to: shared)
+        #expect(try BoardStore.migrateLegacyStoreIfNeeded(from: legacy, to: shared) == .moved)
 
-        #expect(result == .moved)
         let sharedFiles = BoardStore.storeFiles(for: shared)
         #expect(try Data(contentsOf: sharedFiles[0]) == Data("sqlite".utf8))
         #expect(try Data(contentsOf: sharedFiles[1]) == Data("wal".utf8))
         #expect(try Data(contentsOf: sharedFiles[2]) == Data("shm".utf8))
         #expect(try Data(contentsOf: sharedFiles[3].appending(path: "_EXTERNAL_DATA/poster-1")) == Data("poster".utf8))
-        for file in legacyFiles { #expect(!folder.exists(file)) }
+        #expect(BoardStore.isMigrated(shared))
+        // The legacy store stays until the shared one has been opened.
+        for file in BoardStore.storeFiles(for: legacy) { #expect(folder.exists(file)) }
+        // No staging folder is left behind.
+        let leftovers = try FileManager.default.contentsOfDirectory(atPath: shared.deletingLastPathComponent().path(percentEncoded: false))
+        #expect(!leftovers.contains { $0.contains("staging") })
 
         // A second launch leaves everything alone.
         #expect(try BoardStore.migrateLegacyStoreIfNeeded(from: legacy, to: shared) == .alreadyShared)
-        #expect(folder.exists(shared))
+
+        BoardStore.removeLegacyStore(at: legacy, sharedURL: shared)
+        for file in BoardStore.storeFiles(for: legacy) { #expect(!folder.exists(file)) }
     }
 
-    @Test func leavesALegacyStoreAloneWhenTheSharedOneExists() throws {
+    @Test func anInterruptedCopyIsRetriedFromTheLegacyStore() throws {
         let folder = try TemporaryFolder()
         let legacy = folder.url.appending(path: "legacy/default.store")
         let shared = folder.url.appending(path: "shared/default.store")
-        for url in [legacy, shared] {
-            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try Data(url.path().utf8).write(to: url)
+        try makeLegacyStore(at: legacy)
+
+        // The second file copy fails, as if the disk filled up part way.
+        #expect(throws: FailingFileManager.DiskFull.self) {
+            try BoardStore.migrateLegacyStoreIfNeeded(from: legacy, to: shared, fileManager: FailingFileManager(failOnCopy: 2))
         }
-        #expect(try BoardStore.migrateLegacyStoreIfNeeded(from: legacy, to: shared) == .alreadyShared)
-        #expect(folder.exists(legacy))
-        #expect(try Data(contentsOf: shared) == Data(shared.path().utf8))
+        #expect(!BoardStore.isMigrated(shared))
+        for file in BoardStore.storeFiles(for: legacy) { #expect(folder.exists(file)) }
+        #expect(!folder.exists(shared))
+
+        // The next launch starts again from the legacy store and completes.
+        #expect(try BoardStore.migrateLegacyStoreIfNeeded(from: legacy, to: shared) == .moved)
+        #expect(try Data(contentsOf: shared) == Data("sqlite".utf8))
+        #expect(BoardStore.isMigrated(shared))
+    }
+
+    @Test func aCopyLeftWithoutTheMarkerIsReplaced() throws {
+        let folder = try TemporaryFolder()
+        let legacy = folder.url.appending(path: "legacy/default.store")
+        let shared = folder.url.appending(path: "shared/default.store")
+        try makeLegacyStore(at: legacy)
+        // An earlier attempt was killed after moving a truncated store and a stray log into place.
+        try FileManager.default.createDirectory(at: shared.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("trunc".utf8).write(to: shared)
+        try FileManager.default.removeItem(at: BoardStore.storeFiles(for: legacy)[1])
+        try Data("stale wal".utf8).write(to: BoardStore.storeFiles(for: shared)[1])
+
+        #expect(try BoardStore.migrateLegacyStoreIfNeeded(from: legacy, to: shared) == .moved)
+        #expect(try Data(contentsOf: shared) == Data("sqlite".utf8))
+        #expect(!folder.exists(BoardStore.storeFiles(for: shared)[1]))
     }
 
     @Test func newInstallsHaveNothingToMove() throws {
         let folder = try TemporaryFolder()
-        let result = try BoardStore.migrateLegacyStoreIfNeeded(
-            from: folder.url.appending(path: "legacy/default.store"),
-            to: folder.url.appending(path: "shared/default.store")
-        )
+        let shared = folder.url.appending(path: "shared/default.store")
+        let result = try BoardStore.migrateLegacyStoreIfNeeded(from: folder.url.appending(path: "legacy/default.store"), to: shared)
         #expect(result == .nothingToMove)
-        #expect(!folder.exists(folder.url.appending(path: "shared/default.store")))
+        #expect(BoardStore.isMigrated(shared))
+        #expect(!folder.exists(shared))
     }
 
-    @Test func aFailedCopyKeepsTheLegacyStoreAndLeavesNoPartialStore() throws {
-        let folder = try TemporaryFolder()
-        let legacy = folder.url.appending(path: "legacy/default.store")
-        try FileManager.default.createDirectory(at: legacy.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try Data("sqlite".utf8).write(to: legacy)
-        try Data("wal".utf8).write(to: BoardStore.storeFiles(for: legacy)[1])
-        // The destination's parent is a file, so creating the folder fails.
-        let blocker = folder.url.appending(path: "blocked")
-        try Data().write(to: blocker)
-        let shared = blocker.appending(path: "default.store")
-
-        #expect(throws: (any Error).self) {
-            try BoardStore.migrateLegacyStoreIfNeeded(from: legacy, to: shared)
-        }
-        #expect(folder.exists(legacy))
-        #expect(folder.exists(BoardStore.storeFiles(for: legacy)[1]))
-    }
-
-    @Test func aMovedStoreStillOpensWithItsEvents() throws {
+    @Test func openingMovesTheBoardAndOnlyThenRemovesTheOldOne() throws {
         let folder = try TemporaryFolder()
         let legacy = folder.url.appending(path: "legacy/default.store")
         let shared = folder.url.appending(path: "shared/default.store")
-        do {
-            let container = try BoardStore.makeContainer(at: legacy)
-            let context = ModelContext(container)
-            context.insert(SavedEvent(title: "Quiz night", startDate: TestSupport.referenceDate, posterImage: Data(repeating: 7, count: 300_000)))
-            try context.save()
-        }
+        try insertEvent("Quiz night", at: legacy)
 
-        #expect(try BoardStore.migrateLegacyStoreIfNeeded(from: legacy, to: shared) == .moved)
+        let opened = try BoardStore.openBoard(legacyURL: legacy, sharedURL: shared)
 
-        let container = try BoardStore.makeContainer(at: shared)
-        let events = try ModelContext(container).fetch(FetchDescriptor<SavedEvent>())
+        #expect(opened.url == shared)
+        #expect(opened.problem == nil)
+        let events = try ModelContext(opened.container).fetch(FetchDescriptor<SavedEvent>())
         #expect(events.map(\.title) == ["Quiz night"])
         #expect(events.first?.posterImage?.count == 300_000)
+        #expect(!folder.exists(legacy))
+    }
+
+    @Test func aFailedMoveKeepsUsingTheOldBoardAndSaysSo() throws {
+        let folder = try TemporaryFolder()
+        let legacy = folder.url.appending(path: "legacy/default.store")
+        let shared = folder.url.appending(path: "shared/default.store")
+        try insertEvent("Quiz night", at: legacy)
+
+        let opened = try BoardStore.openBoard(legacyURL: legacy, sharedURL: shared, fileManager: FailingFileManager(failOnCopy: 1))
+
+        #expect(opened.url == legacy)
+        #expect(opened.problem == .couldNotMove)
+        #expect(try ModelContext(opened.container).fetch(FetchDescriptor<SavedEvent>()).map(\.title) == ["Quiz night"])
+        #expect(!BoardStore.isMigrated(shared))
+    }
+
+    @Test func withoutAnAppGroupTheBoardStaysWhereItWas() throws {
+        let folder = try TemporaryFolder()
+        let legacy = folder.url.appending(path: "legacy/default.store")
+        let opened = try BoardStore.openBoard(legacyURL: legacy, sharedURL: nil)
+        #expect(opened.url == legacy)
+        #expect(opened.problem == nil)
+    }
+
+    private func insertEvent(_ title: String, at url: URL) throws {
+        let container = try BoardStore.makeContainer(at: url)
+        let context = ModelContext(container)
+        context.insert(SavedEvent(title: title, startDate: TestSupport.referenceDate, posterImage: Data(repeating: 7, count: 300_000)))
+        try context.save()
     }
 
     @Test func changeSignalRoundTrips() throws {
@@ -150,39 +191,96 @@ struct BoardStoreTests {
 
 @Suite("Shared API key")
 struct APIKeyMigrationTests {
-    /// Fails every save, to check the key survives a failed move.
-    final class FailingStore: APIKeyStoring, @unchecked Sendable {
+    /// Records the order of calls across stores, and can refuse saves or lose what it saved.
+    final class RecordingStore: APIKeyStoring, @unchecked Sendable {
         struct Refused: Error {}
-        func readKey() throws -> String? { nil }
-        func saveKey(_ key: String) throws { throw Refused() }
-        func deleteKey() throws {}
+        let name: String
+        let log: Log
+        var key: String?
+        var refusesSaves = false
+        var losesSaves = false
+
+        final class Log: @unchecked Sendable { var entries: [String] = [] }
+
+        init(_ name: String, key: String? = nil, log: Log) {
+            self.name = name
+            self.key = key
+            self.log = log
+        }
+
+        func readKey() throws -> String? { key }
+        func saveKey(_ key: String) throws {
+            log.entries.append("\(name).save")
+            if refusesSaves { throw Refused() }
+            if !losesSaves { self.key = key }
+        }
+        func deleteKey() throws {
+            log.entries.append("\(name).delete")
+            key = nil
+        }
     }
 
-    @Test func movesALegacyKeyIntoTheSharedStore() throws {
-        let legacy = InMemoryAPIKeyStore(key: "sk-ant-legacy")
-        let shared = InMemoryAPIKeyStore()
+    @Test func savesAndChecksTheSharedKeyBeforeDeletingTheOldOne() throws {
+        let log = RecordingStore.Log()
+        let legacy = RecordingStore("legacy", key: "sk-ant-legacy", log: log)
+        let shared = RecordingStore("shared", log: log)
         #expect(try APIKeyMigration.moveKeyIfNeeded(from: legacy, to: shared))
-        #expect(try shared.readKey() == "sk-ant-legacy")
-        #expect(try legacy.readKey() == nil)
+        #expect(log.entries == ["shared.save", "legacy.delete"])
+        #expect(shared.key == "sk-ant-legacy")
+        #expect(legacy.key == nil)
     }
 
-    @Test func keepsAnExistingSharedKey() throws {
+    @Test func keepsTheOldKeyWhenSavingFails() throws {
+        let log = RecordingStore.Log()
+        let legacy = RecordingStore("legacy", key: "sk-ant-legacy", log: log)
+        let shared = RecordingStore("shared", log: log)
+        shared.refusesSaves = true
+        #expect(throws: RecordingStore.Refused.self) {
+            try APIKeyMigration.moveKeyIfNeeded(from: legacy, to: shared)
+        }
+        #expect(legacy.key == "sk-ant-legacy")
+        #expect(!log.entries.contains("legacy.delete"))
+    }
+
+    @Test func keepsTheOldKeyWhenTheNewOneDoesNotReadBack() throws {
+        let log = RecordingStore.Log()
+        let legacy = RecordingStore("legacy", key: "sk-ant-legacy", log: log)
+        let shared = RecordingStore("shared", log: log)
+        shared.losesSaves = true
+        #expect(throws: APIKeyMigration.Failure.verificationFailed) {
+            try APIKeyMigration.moveKeyIfNeeded(from: legacy, to: shared)
+        }
+        #expect(legacy.key == "sk-ant-legacy")
+    }
+
+    @Test func keepsAnExistingSharedKeyAndClearsALeftoverOldOne() throws {
         let legacy = InMemoryAPIKeyStore(key: "sk-ant-old")
         let shared = InMemoryAPIKeyStore(key: "sk-ant-new")
         #expect(try !APIKeyMigration.moveKeyIfNeeded(from: legacy, to: shared))
         #expect(try shared.readKey() == "sk-ant-new")
+        #expect(try legacy.readKey() == nil)
     }
 
     @Test func doesNothingWithoutAKey() throws {
         #expect(try !APIKeyMigration.moveKeyIfNeeded(from: InMemoryAPIKeyStore(), to: InMemoryAPIKeyStore()))
     }
+}
 
-    @Test func putsTheKeyBackWhenSavingFails() throws {
-        let legacy = InMemoryAPIKeyStore(key: "sk-ant-legacy")
-        #expect(throws: FailingStore.Refused.self) {
-            try APIKeyMigration.moveKeyIfNeeded(from: legacy, to: FailingStore())
-        }
-        #expect(try legacy.readKey() == "sk-ant-legacy")
+/// A file manager whose Nth copy fails, to simulate a full disk part way through a move.
+final class FailingFileManager: FileManager, @unchecked Sendable {
+    struct DiskFull: Error {}
+    private let failOnCopy: Int
+    private var copies = 0
+
+    init(failOnCopy: Int) {
+        self.failOnCopy = failOnCopy
+        super.init()
+    }
+
+    override func copyItem(at srcURL: URL, to dstURL: URL) throws {
+        copies += 1
+        if copies == failOnCopy { throw DiskFull() }
+        try super.copyItem(at: srcURL, to: dstURL)
     }
 }
 
