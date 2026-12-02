@@ -14,13 +14,20 @@ enum LaunchOptions {
     static let autoCaptureSamplePoster = arguments.contains("-AutoCaptureSamplePoster")
     /// Keeps the sample extraction running so the scanning state can be captured.
     static let freezeExtraction = arguments.contains("-FreezeExtraction")
+    /// Shows the share extension's screen over the board with the sample poster, as it appears
+    /// in the share sheet. XCUITest cannot drive a real share sheet, so screenshots use this.
+    static let showShareExtension = arguments.contains("-ShowShareExtension")
+    /// Makes the share extension preview's first save fail, to test the inline retry.
+    static let failFirstShareSave = arguments.contains("-FailFirstShareSave")
     #else
     static let useSampleBoard = false
     static let useEmptyBoard = false
     static let darkAppearance = false
     static let autoCaptureSamplePoster = false
     static let freezeExtraction = false
+    static let showShareExtension = false
+    static let failFirstShareSave = false
     #endif
 
-    static var isScreenshotMode: Bool { useSampleBoard || useEmptyBoard }
+    static var isScreenshotMode: Bool { useSampleBoard || useEmptyBoard || showShareExtension }
 }

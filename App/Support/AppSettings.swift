@@ -9,9 +9,12 @@ final class AppSettings {
     private let keyStore: any APIKeyStoring
     private(set) var maskedKey: String?
     var configuration = ClaudeConfiguration()
+    /// Set when the board could not be moved where the share extension can reach it this launch.
+    let storeProblem: BoardStore.Problem?
 
-    init(keyStore: any APIKeyStoring) {
+    init(keyStore: any APIKeyStoring, storeProblem: BoardStore.Problem? = nil) {
         self.keyStore = keyStore
+        self.storeProblem = storeProblem
         refresh()
     }
 
@@ -56,19 +59,6 @@ final class AppSettings {
         let suffix = key.suffix(4)
         return "\u{2022}\u{2022}\u{2022}\u{2022} \(suffix)"
     }
-
-    #if DEBUG
-    /// Always returns the same event. Used by screenshot runs so the review matches the sample poster.
-    struct FixedEventExtractor: EventExtractor {
-        let event: ExtractedEvent
-        let delay: Duration
-
-        func extract(from source: ExtractionSource, context: ExtractionContext) async throws -> ExtractedEvent {
-            try await Task.sleep(for: delay)
-            return event
-        }
-    }
-    #endif
 
     static let preview = AppSettings(keyStore: InMemoryAPIKeyStore())
     static let previewWithKey = AppSettings(keyStore: InMemoryAPIKeyStore(key: "sk-ant-preview-1234"))

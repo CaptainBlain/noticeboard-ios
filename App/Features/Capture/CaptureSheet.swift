@@ -159,7 +159,7 @@ struct CaptureSheet: View {
     private func save(_ draft: EventDraft, payload: ReviewPayload) {
         let event = draft.makeEvent(source: payload.source, posterImage: payload.poster)
         modelContext.insert(event)
-        try? modelContext.save()
+        try? modelContext.saveKeepingAppAwake()
         saveFeedback.fire()
         dismiss()
     }

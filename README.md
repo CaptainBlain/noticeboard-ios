@@ -1,6 +1,6 @@
 # Noticeboard
 
-Noticeboard turns the events you spot in the wild into a tidy personal board. Photograph a poster on a café wall, pick a screenshot of a flyer, or paste a WhatsApp message or a link, and Noticeboard uses Claude to pull out the title, date and time, venue, address, price, organiser and booking link. You check the details on a clear review screen, save the event to your board, and add it to your calendar in one tap. It is a small, complete SwiftUI app built the way a production app should be: a tested core package, structured AI output with careful failure handling, and a design system rather than default controls.
+Noticeboard turns the events you spot in the wild into a tidy personal board. Photograph a poster on a café wall, pick a screenshot of a flyer, paste a WhatsApp message or a link, or share a poster straight from Photos or Safari, and Noticeboard uses Claude to pull out the title, date and time, venue, address, price, organiser and booking link. You check the details on a clear review screen, save the event to your board, and add it to your calendar in one tap. It is a small, complete SwiftUI app built the way a production app should be: a tested core package, structured AI output with careful failure handling, and a design system rather than default controls.
 
 ## Screenshots
 
@@ -22,11 +22,20 @@ Dark mode, and the empty board:
   <img src="docs/screenshots/empty.png" width="180" alt="Empty board">
 </p>
 
+Sharing a poster from Photos: the share extension reads it with the same scan, then offers a compact review.
+
+<p>
+  <img src="docs/screenshots/share-extracting.png" width="180" alt="Share extension reading a poster">
+  <img src="docs/screenshots/share.png" width="180" alt="Share extension review">
+  <img src="docs/screenshots/share-dark.png" width="180" alt="Share extension review in dark mode">
+</p>
+
 The screenshots are produced by the `ScreenshotTests` UI tests, so they always show the current build (see Testing).
 
 ## Features
 
 - **Three ways in:** choose a photo with PhotosPicker, take one with the camera, or paste text or a single link.
+- **Share from anywhere:** a share extension takes a poster from Photos, a page from Safari or text from Messages, reads it, and saves it to the board after a compact review of the title, date, venue and category.
 - **Structured extraction with Claude:** title, start and end, venue, address, price, organiser, booking link, summary and category.
 - **Honest review:** every field is editable, and anything the source did not contain is marked "Not found on the poster" rather than guessed. Notes from the model, and assumed years, are listed under "Worth checking".
 - **A board that reads at a glance:** cards with a date tile, venue, category and the poster thumbnail (or generated category artwork), grouped into Upcoming and Past with sticky headers.
@@ -68,15 +77,23 @@ public protocol EventExtractor: Sendable {
 | `is_event: false` or nothing found | "We could not find an event in that" |
 | Missing or blank fields | Become `nil` and are flagged on the review screen |
 
-**Privacy.** Images and text go only to the API the user configured, with their own key, and only when they ask Noticeboard to read something. The key is stored in the Keychain (`WhenUnlockedThisDeviceOnly`, never synced) and is never written to code, UserDefaults or this repository. In demo mode nothing leaves the device.
+**Privacy.** Images and text go only to the API the user configured, with their own key, and only when they ask Noticeboard to read something. The key is stored in the Keychain (`WhenUnlockedThisDeviceOnly`, never synced), in the app group's access group so the share extension can read it, and is never written to code, UserDefaults or this repository. In demo mode nothing leaves the device.
 
 ## Architecture
 
 ```
-Noticeboard (app target, SwiftUI)
-  DesignSystem/      tokens, cards, buttons, pills, date tile, artwork, field rows
+App/                 the app target (SwiftUI)
   Features/          Board, Capture, Review, Detail, Settings
-  Support/           AppSettings (@Observable), launch options, navigation styling, haptics
+  Support/           AppSettings (@Observable), the debug share extension preview host
+
+ShareExtension/      the share extension target: ShareViewController hosts the SwiftUI flow
+
+Shared/              compiled into both the app and the extension
+  DesignSystem/      tokens, cards, buttons, pills, date tile, artwork, field rows
+  Colors.xcassets    every colour token, with its dark variant
+  Capture/           the scan animation (ExtractingView) and friendly error text
+  Share/             ShareModel and ShareRootView: open, read, compact review, save
+  Support/           launch options, navigation styling, haptics
   Preview/           sample events and generated posters for #Preview and screenshots
 
 UITests/             ScreenshotTests (XCUITest)
@@ -85,14 +102,27 @@ Packages/NoticeboardKit (Swift package, iOS 17 and macOS 14)
   Models/            ExtractedEvent, EventCategory, EventField, ExtractionSource
   Extraction/        EventExtractor, ClaudeRequestBuilder, ClaudeResponseParser,
                      ClaudeEventExtractor, DemoEventExtractor, DateNormaliser, EventTool
-  Storage/           SavedEvent (@Model), EventDraft, BoardSections
-  Support/           ImagePreparer, KeychainAPIKeyStore, WebPageReader,
-                     LinkDetector, EventFormatting, EventKitCalendarService
+  Storage/           SavedEvent (@Model), EventDraft, BoardSections,
+                     BoardStore (app group store and its one time move), BoardChangeSignal
+  Support/           ImagePreparer, KeychainAPIKeyStore, APIKeyMigration, SharedItemReader,
+                     WebPageReader, LinkDetector, EventFormatting, EventKitCalendarService
 ```
 
 The app target is deliberately thin. Everything that can be tested without a device lives in the package: request building, response parsing, date rules, grouping, drafts and image preparation. Views own presentation and animation only. State uses the Observation framework (`@Observable`), storage is SwiftData with poster images in external storage, and the whole project builds in the Swift 6 language mode with complete concurrency checking.
 
 See [docs/DESIGN.md](docs/DESIGN.md) for the design system.
+
+### The share extension
+
+`NoticeboardShare` accepts one image, plain text or one web link (`NSExtensionActivationRule`). It shows what was shared under the same scan animation as the app, runs the same extractor (the demo extractor when there is no key), then shows a compact review of the title, date, venue and category. Anything else that was read, such as the price or address, is saved too. Save plays a success haptic, confirms and closes.
+
+- **One board, one key.** The app and the extension belong to the app group `group.com.brasslanternstudios.noticeboard`. The SwiftData store lives in the group container, and the API key is saved with the group as its Keychain access group (on iOS an app group identifier is also a valid access group, so no team prefix is needed).
+- **Existing boards move once, safely.** Before the extension, the store sat in the app's own Application Support folder. On the first launch after updating, `BoardStore` copies the store, its WAL and SHM files and the external storage folder that holds poster images into a staging folder in the group container, renames them into place (the SQLite file last), and only then writes a `default.store.migrated` marker. Only the marker counts as "moved", so a copy cut short by a full disk or a killed app is simply redone from the untouched old store on the next launch. The old files are deleted only after a `ModelContainer` has opened the moved store. If the move fails, the app keeps using the board where it was and Settings says sharing is not ready and what to do. `APIKeyMigration` saves the key to the shared access group, reads it back, and only then deletes the old item. The extension saves only once the marker exists; before that it asks the user to open the app, so an old board is never left behind.
+- **Light on memory.** Extensions have a tight memory limit, so a shared photo is downscaled by ImageIO straight from its file (`ImagePreparer.prepare(contentsOf:)`) before anything else happens, and the store is opened only when Save is tapped.
+- **The board refreshes.** After saving, the extension sets a timestamp in the group's shared defaults. When the app returns to the foreground and sees a newer one, only the board list (the view that owns the `@Query`) is rebuilt, so it fetches again without popping a pushed event or closing an open sheet.
+- **No suspended locks.** iOS terminates an app (`0xdead10cc`) that is suspended while holding a file lock in a shared container, and SQLite holds one while it writes. Every save in the app runs inside a short `UIApplication` background task (`saveKeepingAppAwake()`), and the extension's save finishes before it calls `completeRequest`.
+- **A failed save loses nothing.** If saving from the extension fails, the review stays on screen with the user's edits and an inline message, and Save tries again.
+- **Shared code.** The design system, the scan animation and the share flow live in `Shared/`, which both targets compile. That keeps one copy of the source without making every token and component `public`, and lets each target find the colours in its own bundle. A framework target would have meant a public API over the whole design system and bundle lookups for every colour, for code that only ever ships inside this one app.
 
 ## Tech stack
 
@@ -105,9 +135,10 @@ See [docs/DESIGN.md](docs/DESIGN.md) for the design system.
 ## Getting started
 
 1. Clone the repository and open `Noticeboard.xcodeproj` in Xcode 16 or later.
-2. Choose the **Noticeboard** scheme and an iPhone simulator, then run.
+2. Choose the **Noticeboard** scheme and an iPhone simulator, then run. To run on a device, choose your team for both the Noticeboard and NoticeboardShare targets; Xcode registers the app group for you.
 3. The app starts in **demo mode**: captures return sample events so you can try every screen without a key.
 4. To read real posters, create an API key in the Anthropic Console, open **Settings** in the app and paste it in. It is saved to the Keychain and demo mode switches off.
+5. To try the share extension, open Photos (or Safari) on the simulator or a device, share a poster and choose **Noticeboard** in the share sheet. Open the app once first, so the board is ready in the shared container.
 
 The project file is generated from `project.yml`. If you change the structure, run `xcodegen generate`.
 
@@ -124,12 +155,13 @@ The package tests cover:
 - **The extractor end to end** through a stubbed `URLSession`: retries after `retry-after`, giving up after the retry limit, backoff, and errors that must not be retried.
 - **Date normalisation:** next occurrence for yearless dates, leap days, overnight events, multi day events and invalid input.
 - **The demo extractor, board grouping, drafts, link detection, HTML reduction and image downscaling.**
+- **Sharing:** moving the store into the app group (every file, external storage included, a failed copy, an existing shared store, a new install, and a moved store opening with its events), the API key move, the change signal, and reading shared images, links and text from `NSItemProvider`s.
 
 CI runs the package tests and an `xcodebuild` build for the iOS Simulator on every push.
 
 ### Screenshots
 
-`UITests/ScreenshotTests.swift` walks Board, Event detail, Capture, the extracting state, Review, Settings and the empty board, in light and dark. It launches the app with debug only arguments: `-UseSampleBoard` (sample events in memory, demo notices hidden), `-UseEmptyBoard`, `-UIAppearanceDark`, `-AutoCaptureSamplePoster` (reads the sample poster without the photo picker) and `-FreezeExtraction` (holds the scan mid sweep). Each screen is attached to the test result and, when `SCREENSHOT_DIR` is set, written as a PNG:
+`UITests/ScreenshotTests.swift` walks Board, Event detail, Capture, the extracting state, Review, Settings and the empty board, in light and dark. It launches the app with debug only arguments: `-UseSampleBoard` (sample events in memory, demo notices hidden), `-UseEmptyBoard`, `-UIAppearanceDark`, `-AutoCaptureSamplePoster` (reads the sample poster without the photo picker), `-FreezeExtraction` (holds the scan mid sweep) and `-ShowShareExtension` (presents the share extension's screen over the board with the sample poster, since XCUITest cannot drive the system share sheet). `testShareExtensionSavesToTheBoard` saves through that screen and checks it closes. Each screen is attached to the test result and, when `SCREENSHOT_DIR` is set, written as a PNG:
 
 ```sh
 TEST_RUNNER_SCREENSHOT_DIR="$PWD/docs/screenshots" xcodebuild test \
@@ -140,7 +172,6 @@ TEST_RUNNER_SCREENSHOT_DIR="$PWD/docs/screenshots" xcodebuild test \
 
 ## Roadmap
 
-- Share extension, so a poster or link can be sent to Noticeboard from Photos, Safari or Messages.
 - Several events from one source, such as a festival line up or a monthly listing.
 - Reminders before an event, and recurring events.
 - On device text recognition with Vision as a fast first pass before calling the API.

@@ -17,6 +17,13 @@ struct SettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.l) {
                     statusCard
+                    if settings.storeProblem == .couldNotMove {
+                        NoticeCard(
+                            title: "Sharing to Noticeboard is not ready",
+                            message: "Your board could not be moved where the share sheet can reach it, so it is staying where it was. Free some storage, then close and reopen Noticeboard to try again.",
+                            systemImage: "exclamationmark.triangle.fill"
+                        )
+                    }
                     keyCard
                     privacyCard
                     aboutCard

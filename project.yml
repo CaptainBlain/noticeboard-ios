@@ -24,8 +24,15 @@ targets:
     platform: iOS
     sources:
       - path: App
+      - path: Shared
     dependencies:
       - package: NoticeboardKit
+      - target: NoticeboardShare
+    entitlements:
+      path: App/Noticeboard.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.brasslanternstudios.noticeboard
     info:
       path: App/Info.plist
       properties:
@@ -46,6 +53,42 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_PREVIEWS: YES
+        CODE_SIGN_STYLE: Automatic
+
+  # The share extension. It compiles Shared/ (design system, scan animation, share flow) alongside
+  # its own entry point, and shares the board and the API key with the app through the app group.
+  NoticeboardShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ShareExtension
+      - path: Shared
+    dependencies:
+      - package: NoticeboardKit
+    entitlements:
+      path: ShareExtension/NoticeboardShare.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.brasslanternstudios.noticeboard
+    info:
+      path: ShareExtension/Info.plist
+      properties:
+        CFBundleDisplayName: Noticeboard
+        CFBundleDevelopmentRegion: en-GB
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsImageWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.brasslanternstudios.noticeboard.share
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        APPLICATION_EXTENSION_API_ONLY: YES
         CODE_SIGN_STYLE: Automatic
 
   NoticeboardUITests:

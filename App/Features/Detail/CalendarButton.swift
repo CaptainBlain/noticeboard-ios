@@ -56,7 +56,7 @@ struct CalendarButton: View {
         do {
             let identifier = try await service.add(event)
             event.calendarEventIdentifier = identifier
-            try? modelContext.save()
+            try? modelContext.saveKeepingAppAwake()
             feedback.fire()
         } catch CalendarError.accessDenied {
             isShowingDenied = true

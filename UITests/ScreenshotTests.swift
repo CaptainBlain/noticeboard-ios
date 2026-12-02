@@ -72,6 +72,59 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["SaveButton"].waitForExistence(timeout: timeout))
         settle(1.5)
         snap("review", dark: dark)
+
+        // The share extension, reading a poster shared from Photos. XCUITest cannot drive the
+        // system share sheet, so the app presents the extension's screen itself.
+        app = launch(["-ShowShareExtension", "-FreezeExtraction"], dark: dark)
+        XCTAssertTrue(app.staticTexts["Add to Noticeboard"].waitForExistence(timeout: timeout))
+        // Past the last status change, so the status line is not caught mid transition.
+        settle(5)
+        snap("share-extracting", dark: dark)
+
+        // The share extension's compact review.
+        app = launch(["-ShowShareExtension"], dark: dark)
+        XCTAssertTrue(app.buttons["ShareSaveButton"].waitForExistence(timeout: timeout))
+        settle(1.5)
+        snap("share", dark: dark)
+        app.terminate()
+    }
+
+    /// A failed save keeps the review and the user's edits on screen, and Save tries again.
+    @MainActor
+    func testShareExtensionSaveFailureKeepsEdits() throws {
+        let app = launch(["-ShowShareExtension", "-FailFirstShareSave"], dark: false)
+        let save = app.buttons["ShareSaveButton"]
+        XCTAssertTrue(save.waitForExistence(timeout: timeout))
+        let title = app.textFields.matching(NSPredicate(format: "value == %@", "Harbour Lights Folk Night")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: timeout))
+        // Tap past the end of the text, so typing appends.
+        title.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        title.typeText(" Extra")
+
+        save.tap()
+        XCTAssertTrue(app.staticTexts["ShareSaveError"].waitForExistence(timeout: timeout) || app.otherElements["ShareSaveError"].exists)
+        XCTAssertTrue(save.exists)
+        XCTAssertTrue(app.textFields.matching(NSPredicate(format: "value == %@", "Harbour Lights Folk Night Extra")).firstMatch.exists)
+
+        save.tap()
+        XCTAssertTrue(app.staticTexts["Saved to your board"].waitForExistence(timeout: timeout))
+        app.terminate()
+    }
+
+    /// Saving from the share extension's screen confirms, closes and puts the event on the board.
+    @MainActor
+    func testShareExtensionSavesToTheBoard() throws {
+        let app = launch(["-ShowShareExtension"], dark: false)
+        let save = app.buttons["ShareSaveButton"]
+        XCTAssertTrue(save.waitForExistence(timeout: timeout))
+        // The compact review is filled in from the sample poster.
+        let title = app.textFields.matching(NSPredicate(format: "value == %@", "Harbour Lights Folk Night")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: timeout))
+
+        save.tap()
+        XCTAssertTrue(app.staticTexts["Saved to your board"].waitForExistence(timeout: timeout))
+        XCTAssertTrue(app.buttons["AddEventButton"].waitForExistence(timeout: timeout))
+        XCTAssertFalse(save.exists)
         app.terminate()
     }
 

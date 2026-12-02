@@ -6,7 +6,8 @@ struct ExtractingView: View {
     let image: Data?
     let text: String?
     let isPoster: Bool
-    let onCancel: () -> Void
+    /// The share extension passes `nil`: its toolbar already has Cancel.
+    var onCancel: (() -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var statusIndex = 0
@@ -49,9 +50,11 @@ struct ExtractingView: View {
             .accessibilityLabel(statuses[statusIndex])
             .accessibilityAddTraits(.updatesFrequently)
 
-            Button("Cancel", role: .cancel, action: onCancel)
-                .buttonStyle(.secondary)
-                .padding(.horizontal, Spacing.xxl)
+            if let onCancel {
+                Button("Cancel", role: .cancel, action: onCancel)
+                    .buttonStyle(.secondary)
+                    .padding(.horizontal, Spacing.xxl)
+            }
         }
         .padding(Spacing.screen)
         .task {

@@ -70,7 +70,7 @@ struct EventDetailView: View {
         .confirmationDialog("Delete this event?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 modelContext.delete(event)
-                try? modelContext.save()
+                try? modelContext.saveKeepingAppAwake()
                 dismiss()
             }
         } message: {
@@ -83,7 +83,7 @@ struct EventDetailView: View {
                     mode: .edit
                 ) { draft in
                     draft.apply(to: event)
-                    try? modelContext.save()
+                    try? modelContext.saveKeepingAppAwake()
                     isEditing = false
                 }
                 .toolbar {
