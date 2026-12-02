@@ -1,6 +1,6 @@
 # Noticeboard design system
 
-Noticeboard should feel like a well printed listings page pinned to a warm cork board: editorial type, calm neutrals and one confident colour. Everything the views draw comes from the tokens and components below, in `App/DesignSystem`. Views do not use raw numbers or colours.
+Noticeboard should feel like a well printed listings page pinned to a warm cork board: editorial type, calm neutrals and one confident colour. Everything the views draw comes from the tokens and components below, in `Shared/DesignSystem`, which the app and the share extension both compile. Views do not use raw numbers or colours.
 
 ## Principles
 
@@ -12,7 +12,7 @@ Noticeboard should feel like a well printed listings page pinned to a warm cork 
 
 ## Colour tokens
 
-All colours live in `App/Assets.xcassets` with a designed dark variant, and are reached through `Palette`.
+All colours live in `Shared/Colors.xcassets` with a designed dark variant, and are reached through `Palette`.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
@@ -81,6 +81,7 @@ Every component and screen has `#Preview`s in light, dark and a large accessibil
 - **Capture:** a sheet with three large options and a short tip. While reading, the whole poster (or pasted text) is shown at its own proportions with a sweeping scan line and a status line that steps through "Reading the poster", "Finding the date", "Looking for the venue" and "Checking the details".
 - **Review:** cards fade in one after another. Categories are picked from pills that wrap onto as many rows as they need. Save gives a success haptic and closes the sheet.
 - **Detail:** a stretchy header that shows the whole poster floating over a blurred copy of itself (or full bleed category artwork), with a scrim for the status bar and the content sheet overlapping it, Add to Calendar as the primary action, a quiet map with points of interest hidden, and secondary booking and share buttons.
+- **Share extension:** the same paper, serif title and scan as the capture sheet. The shared poster (or text, or the page's host) is read under the sweeping scan line, then a compact review shows a poster thumbnail, Title, When and Venue in one card and the category pills in another, with a note that the other details are saved too. Save to board sits in the same pinned bottom bar as the full review, plays a success haptic and shows "Saved to your board" before the sheet closes. Errors use a danger `NoticeCard` with Try again where retrying can help.
 - **Settings:** the current mode, the API key in a secure field with a masked view once saved, privacy and about.
 
 ## Accessibility checklist

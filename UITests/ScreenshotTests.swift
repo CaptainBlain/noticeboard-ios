@@ -72,6 +72,36 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["SaveButton"].waitForExistence(timeout: timeout))
         settle(1.5)
         snap("review", dark: dark)
+
+        // The share extension, reading a poster shared from Photos. XCUITest cannot drive the
+        // system share sheet, so the app presents the extension's screen itself.
+        app = launch(["-ShowShareExtension", "-FreezeExtraction"], dark: dark)
+        XCTAssertTrue(app.staticTexts["Add to Noticeboard"].waitForExistence(timeout: timeout))
+        settle(2.2)
+        snap("share-extracting", dark: dark)
+
+        // The share extension's compact review.
+        app = launch(["-ShowShareExtension"], dark: dark)
+        XCTAssertTrue(app.buttons["ShareSaveButton"].waitForExistence(timeout: timeout))
+        settle(1.5)
+        snap("share", dark: dark)
+        app.terminate()
+    }
+
+    /// Saving from the share extension's screen confirms, closes and puts the event on the board.
+    @MainActor
+    func testShareExtensionSavesToTheBoard() throws {
+        let app = launch(["-ShowShareExtension"], dark: false)
+        let save = app.buttons["ShareSaveButton"]
+        XCTAssertTrue(save.waitForExistence(timeout: timeout))
+        // The compact review is filled in from the sample poster.
+        let title = app.textFields.matching(NSPredicate(format: "value == %@", "Harbour Lights Folk Night")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: timeout))
+
+        save.tap()
+        XCTAssertTrue(app.staticTexts["Saved to your board"].waitForExistence(timeout: timeout))
+        XCTAssertTrue(app.buttons["AddEventButton"].waitForExistence(timeout: timeout))
+        XCTAssertFalse(save.exists)
         app.terminate()
     }
 
