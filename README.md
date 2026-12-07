@@ -54,7 +54,7 @@ public protocol EventExtractor: Sendable {
 }
 ```
 
-`ClaudeEventExtractor` calls the Anthropic Messages API directly with `URLSession` (model `claude-sonnet-5-5`). `DemoEventExtractor` returns deterministic samples.
+`ClaudeEventExtractor` calls the Anthropic Messages API directly with `URLSession` (model `claude-sonnet-5-5`). `DemoEventExtractor` returns deterministic samples. `OnDeviceEventExtractor` reads without a connection: Vision's `VNRecognizeTextRequest` recognises the poster's text and `PosterTextParser` picks out the title, date, times, venue, address, price and booking link, reading dates the British way and leaving anything it is not sure of empty. `FallbackEventExtractor` puts the two together, so a capture with no connection still gives a result, labelled as read on the device.
 
 **Structured output through tool use.** Each request defines one tool, `record_event`, whose JSON schema is the shape of the answer. The tool is marked `strict: true`, so the API validates the model's input against the schema: every field is required, nullable fields are typed `["string", "null"]`, `category` is an enum and `additionalProperties` is false. Current Sonnet models do not accept a forced `tool_choice`, so the request uses `{"type": "auto", "disable_parallel_tool_use": true}` and the system prompt tells the model to answer only by calling the tool once. The parser reads the `tool_use` block and ignores any text or thinking blocks around it.
 
@@ -101,7 +101,8 @@ UITests/             ScreenshotTests (XCUITest)
 Packages/NoticeboardKit (Swift package, iOS 17 and macOS 14)
   Models/            ExtractedEvent, EventCategory, EventField, ExtractionSource
   Extraction/        EventExtractor, ClaudeRequestBuilder, ClaudeResponseParser,
-                     ClaudeEventExtractor, DemoEventExtractor, DateNormaliser, EventTool
+                     ClaudeEventExtractor, DemoEventExtractor, DateNormaliser, EventTool,
+                     OnDeviceEventExtractor, PosterTextParser, FallbackEventExtractor
   Storage/           SavedEvent (@Model), EventDraft, BoardSections,
                      BoardStore (app group store and its one time move), BoardChangeSignal
   Support/           ImagePreparer, KeychainAPIKeyStore, APIKeyMigration, SharedItemReader,
@@ -174,7 +175,7 @@ TEST_RUNNER_SCREENSHOT_DIR="$PWD/docs/screenshots" xcodebuild test \
 
 - Several events from one source, such as a festival line up or a monthly listing.
 - Reminders before an event, and recurring events.
-- On device text recognition with Vision as a fast first pass before calling the API.
+- Offline results in the app and the share extension, using the on-device reader when there is no connection or no key.
 - Widgets for the next event on the board.
 - Snapshot tests for the design system components, alongside the screenshot UI tests.
 
