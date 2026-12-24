@@ -10,6 +10,7 @@
 		027C7C4BC03DCBE7D6EE5F43 /* ShareModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D402194C4C186052489B2006 /* ShareModel.swift */; };
 		0724F1268084CE8A07C974EA /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 215999C087AF03EF7A943949 /* Haptics.swift */; };
 		079D65D1D19C6E20E1CF1136 /* ReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 163C899F121EAABA1D402DC4 /* ReviewView.swift */; };
+		09EDC25E57AF394140A224BC /* DemoVideoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57DC933E3D99699C24BE3E6 /* DemoVideoTests.swift */; };
 		120F2C49D386AD17F20681C1 /* ExtractingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C801C738870810164DD5512 /* ExtractingView.swift */; };
 		16A3ADF8CDAB5A9CB84F2DD6 /* ShareRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E867CAC1F3A52A3F3B6AA74C /* ShareRootView.swift */; };
 		16A73FE7DFF96578266C53EA /* ShareModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D402194C4C186052489B2006 /* ShareModel.swift */; };
@@ -139,6 +140,7 @@
 		9229E1D3446F9324683B30DA /* LaunchOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchOptions.swift; sourceTree = "<group>"; };
 		96D538A8F689EAE04DCC652C /* Noticeboard.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Noticeboard.entitlements; sourceTree = "<group>"; };
 		9757351660ED1E09CA3A0267 /* Surfaces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Surfaces.swift; sourceTree = "<group>"; };
+		A57DC933E3D99699C24BE3E6 /* DemoVideoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoVideoTests.swift; sourceTree = "<group>"; };
 		ADCD7F60B35F6F51536D3476 /* DateTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateTile.swift; sourceTree = "<group>"; };
 		CAA6ADFA41EEE57199EC323F /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		CD47325100E2981B803CA99C /* CategoryArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryArtwork.swift; sourceTree = "<group>"; };
@@ -313,6 +315,7 @@
 		A719D2D345C5E37664DD1F62 /* UITests */ = {
 			isa = PBXGroup;
 			children = (
+				A57DC933E3D99699C24BE3E6 /* DemoVideoTests.swift */,
 				D6ECE75F27CA4E20FBA78AB7 /* ScreenshotTests.swift */,
 			);
 			path = UITests;
@@ -510,6 +513,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				09EDC25E57AF394140A224BC /* DemoVideoTests.swift in Sources */,
 				B82326B69080DB5CEED1D5F3 /* ScreenshotTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
