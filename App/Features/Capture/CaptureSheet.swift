@@ -101,15 +101,9 @@ struct CaptureSheet: View {
                 }
             }
 
-            PhotosPicker(selection: $photoItem, matching: .images, photoLibrary: .shared()) {
-                CaptureOption(
-                    title: "Choose a photo",
-                    subtitle: "A poster, flyer or screenshot from your library",
-                    systemImage: "photo.on.rectangle.angled",
-                    tint: Palette.category(.arts)
-                )
-            }
-            .buttonStyle(.plain)
+            photoOption
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("PhotoOption")
 
             Button {
                 isShowingCamera = true
@@ -148,10 +142,29 @@ struct CaptureSheet: View {
         .padding(Spacing.screen)
     }
 
+    @ViewBuilder
+    private var photoOption: some View {
+        let label = CaptureOption(
+            title: "Choose a photo",
+            subtitle: "A poster, flyer or screenshot from your library",
+            systemImage: "photo.on.rectangle.angled",
+            tint: Palette.category(.arts)
+        )
+        if LaunchOptions.chooseSamplePoster {
+            Button(action: captureSamplePoster) { label }
+        } else {
+            PhotosPicker(selection: $photoItem, matching: .images, photoLibrary: .shared()) { label }
+        }
+    }
+
     /// Screenshot runs read the sample poster straight away, without the system photo picker.
     private func autoCaptureIfRequested() {
         guard LaunchOptions.autoCaptureSamplePoster, !didAutoCapture else { return }
         didAutoCapture = true
+        captureSamplePoster()
+    }
+
+    private func captureSamplePoster() {
         let poster = PreviewData.harbourPoster
         model.startImage({ poster }, source: .photo, extractor: settings.makeExtractor(), isDemo: settings.showsDemoNotices)
     }

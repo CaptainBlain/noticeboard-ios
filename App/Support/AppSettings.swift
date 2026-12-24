@@ -39,6 +39,10 @@ final class AppSettings {
         if LaunchOptions.autoCaptureSamplePoster {
             return FixedEventExtractor(event: PreviewData.extracted, delay: LaunchOptions.freezeExtraction ? .seconds(3600) : .seconds(2))
         }
+        if LaunchOptions.chooseSamplePoster {
+            // About as long as a real read, so every status line is seen.
+            return FixedEventExtractor(event: PreviewData.extracted, delay: .seconds(6))
+        }
         #endif
         if let key = try? keyStore.readKey(), !key.isEmpty {
             return ClaudeEventExtractor(apiKey: key, configuration: configuration)

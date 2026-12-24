@@ -2,6 +2,16 @@
 
 Noticeboard turns the events you spot in the wild into a tidy personal board. Photograph a poster on a café wall, pick a screenshot of a flyer, paste a WhatsApp message or a link, or share a poster straight from Photos or Safari, and Noticeboard uses Claude to pull out the title, date and time, venue, address, price, organiser and booking link. You check the details on a clear review screen, save the event to your board, and add it to your calendar in one tap. It is a small, complete SwiftUI app built the way a production app should be: a tested core package, structured AI output with careful failure handling, and a design system rather than default controls.
 
+## Demo
+
+A 48 second walk through: an empty board, a poster chosen and scanned, the review with its "Not found on the poster" hints, the saved event, and Add to Calendar with write-only access.
+
+<p>
+  <img src="docs/demo/noticeboard-demo.gif" alt="Noticeboard demo: scanning a poster, reviewing the details, saving the event and adding it to the calendar" width="320">
+</p>
+
+[Watch it as an MP4](docs/demo/noticeboard-demo.mp4). Recorded on an iPhone 17 Pro simulator by `tools/capture-demo-video.sh`, which drives the app with a UI test. The poster and the reading are the app's own samples, so no API key is needed.
+
 ## Screenshots
 
 <p>
@@ -169,6 +179,16 @@ TEST_RUNNER_SCREENSHOT_DIR="$PWD/docs/screenshots" xcodebuild test \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
   CODE_SIGNING_ALLOWED=NO
 ```
+
+### Demo video
+
+`UITests/DemoVideoTests.swift` walks capture, scan, review and Add to Calendar at a human pace. It is skipped in a normal test run. To record it again, with ffmpeg installed:
+
+```sh
+tools/capture-demo-video.sh <simulator-udid>
+```
+
+The test signals the start and end of the walk, and the script records the simulator in between with `simctl io recordVideo`, then writes the MP4 and the README GIF to `docs/demo/`. The debug only argument `-ChooseSamplePoster` makes "Choose a photo" read the sample poster, so the recording does not depend on the system photo picker or the simulator's library.
 
 ## Roadmap
 
