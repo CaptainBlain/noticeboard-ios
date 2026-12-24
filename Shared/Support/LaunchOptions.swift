@@ -12,6 +12,9 @@ enum LaunchOptions {
     static let darkAppearance = arguments.contains("-UIAppearanceDark")
     /// Opening the capture sheet immediately reads the sample folk night poster.
     static let autoCaptureSamplePoster = arguments.contains("-AutoCaptureSamplePoster")
+    /// "Choose a photo" reads the sample poster instead of opening the system photo picker, so the
+    /// demo video can start from a tap.
+    static let chooseSamplePoster = arguments.contains("-ChooseSamplePoster")
     /// Keeps the sample extraction running so the scanning state can be captured.
     static let freezeExtraction = arguments.contains("-FreezeExtraction")
     /// Shows the share extension's screen over the board with the sample poster, as it appears
@@ -24,6 +27,7 @@ enum LaunchOptions {
     static let useEmptyBoard = false
     static let darkAppearance = false
     static let autoCaptureSamplePoster = false
+    static let chooseSamplePoster = false
     static let freezeExtraction = false
     static let showShareExtension = false
     static let failFirstShareSave = false
